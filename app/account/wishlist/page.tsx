@@ -9,7 +9,7 @@ export default async function WishlistPage() {
 
   return (
     <div>
-      <h1 className="font-heading text-2xl font-bold">Wishlist</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Wishlist</h1>
       {items.length === 0 ? (
         <p className="mt-4 text-foreground-muted">Nothing saved yet. <Link href="/tours" className="underline">Browse tours</Link></p>
       ) : (

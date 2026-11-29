@@ -20,7 +20,7 @@ export default async function DestinationsPage() {
         <span className="flex h-11 w-11 items-center justify-center rounded-full bg-accent text-white">
           <Globe2 size={22} aria-hidden="true" />
         </span>
-        <h1 className="font-heading mt-3 text-3xl font-extrabold md:text-4xl">Explore the world</h1>
+        <h1 className="font-display tracking-tight mt-3 text-3xl font-extrabold md:text-4xl">Explore the world</h1>
         <p className="mt-2 max-w-2xl text-foreground-muted">
           Beyond India — beaches, mountains, islands and cities abroad, with the same full-cost pricing, visa and
           TCS details shown up front as every domestic tour.

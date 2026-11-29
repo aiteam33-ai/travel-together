@@ -9,7 +9,7 @@ export default async function AdminToursPage() {
 
   return (
     <div>
-      <h1 className="font-heading text-2xl font-bold">Tours &amp; departures</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Tours &amp; departures</h1>
       <div className="mt-4 space-y-4">
         {tours.map((t) => (
           <details key={t.id} className="rounded-xl border border-border bg-surface p-3">

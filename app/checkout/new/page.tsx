@@ -20,7 +20,7 @@ async function NewCheckoutInner({ searchParamsPromise }: { searchParamsPromise: 
 
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="font-heading text-2xl font-bold">Book: {departure.tour.title}</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Book: {departure.tour.title}</h1>
       <CheckoutForm
         departureId={departure.id}
         isInternational={departure.tour.isInternational}

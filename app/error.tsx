@@ -6,7 +6,7 @@ import { BRAND } from "@/lib/brand";
 export default function Error({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center py-20 text-center">
-      <h1 className="font-heading text-3xl font-bold">Something went wrong</h1>
+      <h1 className="font-display tracking-tight text-3xl font-bold">Something went wrong</h1>
       <p className="mt-3 text-foreground-muted">
         Sorry — this page hit a problem loading. Please try again. If it keeps happening, call us on{" "}
         <a href={`tel:${BRAND.supportPhone.replace(/\s/g, "")}`} className="font-semibold text-accent underline">

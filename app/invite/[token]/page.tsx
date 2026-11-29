@@ -13,7 +13,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
     <div className="mx-auto max-w-md rounded-xl border border-border bg-surface p-6 text-center">
       {expired ? (
         <>
-          <h1 className="font-heading text-xl font-bold">This invite link has expired</h1>
+          <h1 className="font-display tracking-tight text-xl font-bold">This invite link has expired</h1>
           <p className="mt-2 text-sm text-foreground-muted">Ask the organiser of &ldquo;{link.group.name}&rdquo; for a new link.</p>
         </>
       ) : (

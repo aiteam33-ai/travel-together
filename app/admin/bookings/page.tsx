@@ -11,7 +11,7 @@ export default async function AdminBookingsPage() {
 
   return (
     <div>
-      <h1 className="font-heading text-2xl font-bold">Bookings</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Bookings</h1>
       <table className="mt-4 w-full text-sm">
         <thead><tr className="text-left"><th>Ref</th><th>Tour</th><th>User</th><th>Status</th><th>Paid / Due</th><th>Created</th><th>Tracker stage</th></tr></thead>
         <tbody>

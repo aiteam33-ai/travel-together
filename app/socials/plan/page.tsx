@@ -20,7 +20,7 @@ export default async function PlanAndCalculatePage() {
   return (
     <div className="max-w-3xl">
       <p className="font-heading text-sm font-bold uppercase tracking-wide text-accent">My Socials · Step 2</p>
-      <h1 className="font-heading mt-2 text-2xl font-bold">Plan and calculate together</h1>
+      <h1 className="font-display tracking-tight mt-2 text-2xl font-bold">Plan and calculate together</h1>
       <p className="mt-1 text-sm text-foreground-muted">
         Shortlist tours, chat, vote, and see each group&apos;s live cost estimate — then log and split expenses in the
         same place.

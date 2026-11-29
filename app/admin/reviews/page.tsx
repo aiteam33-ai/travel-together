@@ -6,7 +6,7 @@ export default async function AdminReviewsPage() {
 
   return (
     <div>
-      <h1 className="font-heading text-2xl font-bold">Review moderation</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Review moderation</h1>
       <div className="mt-4 space-y-2">
         {reviews.map((r) => (
           <ReviewModerationRow key={r.id} review={{ id: r.id, name: r.name, text: r.text, tourTitle: r.tour.title, isSampleData: r.isSampleData, rating: r.rating }} />

@@ -61,7 +61,7 @@ export default async function TourDetailPage({ params, searchParams }: { params:
             ))}
           </div>
         </div>
-        <h1 className="font-heading mt-4 text-3xl font-bold">{tour.title}</h1>
+        <h1 className="font-display tracking-tight mt-4 text-3xl font-bold">{tour.title}</h1>
         <p className="mt-1 text-foreground-muted">{tour.summary}</p>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
           <span className="rounded-full border border-border px-3 py-1">{tour.durationDays} days / {tour.durationNights} nights</span>

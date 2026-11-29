@@ -18,7 +18,7 @@ export default async function BookAndSplitPage() {
   return (
     <div className="max-w-3xl">
       <p className="font-heading text-sm font-bold uppercase tracking-wide text-accent">My Socials · Step 3</p>
-      <h1 className="font-heading mt-2 text-2xl font-bold">Book and split expenses</h1>
+      <h1 className="font-display tracking-tight mt-2 text-2xl font-bold">Book and split expenses</h1>
       <p className="mt-1 text-sm text-foreground-muted">
         One person books for the group; everyone pays their own share and can record shared expenses.
       </p>

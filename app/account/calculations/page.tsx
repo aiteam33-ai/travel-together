@@ -10,7 +10,7 @@ export default async function SavedCalculationsPage() {
 
   return (
     <div>
-      <h1 className="font-heading text-2xl font-bold">Saved calculations</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Saved calculations</h1>
       {calcs.length === 0 ? (
         <p className="mt-4 text-foreground-muted">No saved calculations yet.</p>
       ) : (

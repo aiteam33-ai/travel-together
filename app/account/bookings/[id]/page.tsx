@@ -28,7 +28,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-heading text-2xl font-bold">{booking.tour.title}</h1>
+        <h1 className="font-display tracking-tight text-2xl font-bold">{booking.tour.title}</h1>
         <p className="text-sm text-foreground-muted">Ref {booking.bookingRef} · {formatDateIST(booking.departure.startDate)} · Status: {booking.status}</p>
       </div>
 

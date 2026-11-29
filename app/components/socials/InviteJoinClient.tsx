@@ -27,7 +27,7 @@ export default function InviteJoinClient({ token, groupName }: { token: string; 
 
   return (
     <div>
-      <h1 className="font-heading text-xl font-bold">You&apos;re invited to &ldquo;{groupName}&rdquo;</h1>
+      <h1 className="font-display tracking-tight text-xl font-bold">You&apos;re invited to &ldquo;{groupName}&rdquo;</h1>
       <p className="mt-2 text-sm text-foreground-muted">
         Joining lets other members see your display name. Your mobile number stays masked, and personal
         booking details (age, passport, PAN) are never shown to the group.

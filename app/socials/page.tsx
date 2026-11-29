@@ -61,7 +61,7 @@ export default async function SocialsPage() {
         <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div>
             <p className="font-heading text-xs font-bold uppercase tracking-[0.18em] text-accent">My Socials</p>
-            <h1 className="font-heading mt-2 text-3xl font-extrabold leading-tight md:text-4xl">Hey {firstName} 👋</h1>
+            <h1 className="font-display tracking-tight mt-2 text-3xl font-extrabold leading-tight md:text-4xl">Hey {firstName} 👋</h1>
             <p className="mt-2 max-w-xl text-foreground-muted">{groupSummary}</p>
           </div>
           <Link

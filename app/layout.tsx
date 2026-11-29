@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Hind, Geist_Mono, Bricolage_Grotesque } from "next/font/google";
+import { Hind, Geist_Mono, Bricolage_Grotesque, Fraunces, Caveat } from "next/font/google";
 import "./globals.css";
 import { BRAND } from "@/lib/brand";
 import { LocaleProvider } from "@/lib/i18n/LocaleContext";
@@ -26,6 +26,11 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 // Hind glyph-by-glyph for any Devanagari text, since Bricolage Grotesque has
 // no Hindi character set.
 const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], weight: ["600", "700", "800"] });
+// Warm, slightly soft serif for big headlines (and its italic for the odd
+// emphasised word), plus a handwritten face used sparingly for little
+// margin notes — together they make the pages feel written by people.
+const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], style: ["normal", "italic"], weight: ["500", "600", "700"] });
+const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], weight: ["500", "700"] });
 
 // Applies the user's saved theme before paint (no flash of the wrong theme).
 // Defaults to light — dark mode is opt-in via the toggle, not automatic from
@@ -47,7 +52,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${hind.variable} ${geistMono.variable} ${bricolage.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${hind.variable} ${geistMono.variable} ${bricolage.variable} ${fraunces.variable} ${caveat.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_THEME_SCRIPT }} />
       </head>

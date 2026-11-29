@@ -9,7 +9,7 @@ export default async function SupportPage() {
 
   return (
     <div>
-      <h1 className="font-heading text-2xl font-bold">Support requests</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Support requests</h1>
       <SupportForm />
       <StaggerReveal as="ul" className="mt-6 space-y-2">
         {requests.map((r) => (

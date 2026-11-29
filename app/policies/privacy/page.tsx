@@ -3,7 +3,7 @@ import { BRAND } from "@/lib/brand";
 export default function PrivacyPage() {
   return (
     <article className="prose max-w-2xl">
-      <h1 className="font-heading text-2xl font-bold">Privacy notice</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Privacy notice</h1>
       <p className="mt-4 text-foreground-muted">
         {BRAND.name} collects your name, mobile number or email, and booking details to process enquiries,
         bookings and payments, in line with India&apos;s Digital Personal Data Protection (DPDP) Act, 2023.

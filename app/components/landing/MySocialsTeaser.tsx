@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import RevealOnScroll from "../motion/RevealOnScroll";
-import SpringPopIn from "../animations/SpringPopIn";
+import HandNote from "../ui/HandNote";
 
 const PHONE_CARDS = [
   { icon: "💬", title: "Rohit", text: "Everyone up for the 6am trek start?", tone: "bg-surface" },
@@ -20,12 +20,12 @@ export default function MySocialsTeaser() {
       <div className="relative flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
         <div className="max-w-xl">
           <p className="font-heading text-xs font-bold uppercase tracking-[0.18em] text-accent">My Socials</p>
-          <h2 className="font-heading mt-2 text-2xl font-bold leading-tight md:text-3xl">
-            Planning with people? There&apos;s a better way.
+          <h2 className="font-display mt-2 text-3xl font-semibold leading-[1.1] md:text-[2.6rem]">
+            Planning with people? There&apos;s a <em className="italic text-accent">better</em> way.
           </h2>
           <p className="mt-3 leading-relaxed text-foreground-muted">
-            Ditch the scattered WhatsApp group and spreadsheet. Chat, vote, split costs and stay safe together —
-            all in one place, built around the trip you&apos;re actually booking.
+            Swap the scattered WhatsApp group and spreadsheet for one place to chat, vote, split costs and stay
+            safe together, built around the trip you&apos;re actually booking.
           </p>
           <Link
             href="/my-socials"
@@ -36,8 +36,12 @@ export default function MySocialsTeaser() {
           </Link>
         </div>
 
-        <div className="mx-auto shrink-0 rounded-[2rem] border-[6px] border-foreground/80 bg-background p-3 shadow-xl" style={{ width: 220 }}>
-          <SpringPopIn className="flex flex-col gap-2">
+        <div className="relative mx-auto shrink-0">
+          <span className="absolute -left-44 top-6 hidden -rotate-6 lg:block">
+            <HandNote arrow="down">your group, sorted</HandNote>
+          </span>
+        <div className="rotate-2 rounded-[2rem] border-[6px] border-foreground/80 bg-background p-3 shadow-xl" style={{ width: 230 }}>
+          <div className="flex flex-col gap-2">
             {PHONE_CARDS.map((card) => (
               <div key={card.title} className={`flex items-start gap-2 rounded-lg ${card.tone} p-2.5 text-left`}>
                 <span className="text-base" aria-hidden="true">{card.icon}</span>
@@ -47,7 +51,8 @@ export default function MySocialsTeaser() {
                 </div>
               </div>
             ))}
-          </SpringPopIn>
+          </div>
+        </div>
         </div>
       </div>
     </RevealOnScroll>

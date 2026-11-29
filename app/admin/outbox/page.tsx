@@ -6,7 +6,7 @@ export default async function AdminOutboxPage() {
 
   return (
     <div>
-      <h1 className="font-heading text-2xl font-bold">Message outbox</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Message outbox</h1>
       <p className="text-sm text-foreground-muted">
         Mock email/SMS/WhatsApp messages the app would have sent to a real provider.
       </p>

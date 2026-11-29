@@ -66,7 +66,7 @@ export default function TourCard({
         <Link
           href={`/tours/${slug}`}
           title={title}
-          className="font-heading line-clamp-2 min-h-[2lh] text-lg font-bold leading-snug transition-colors group-hover:text-accent"
+          className="font-display line-clamp-2 min-h-[2lh] text-xl font-semibold leading-snug transition-colors group-hover:text-accent"
         >
           {title}
         </Link>
@@ -105,7 +105,7 @@ export default function TourCard({
         <div className="mt-auto border-t border-border pt-3">
           {cheapestPricePerPerson ? (
             <>
-              <p className="font-heading text-xl font-extrabold">{formatRupees(cheapestPricePerPerson)} <span className="font-sans text-xs font-normal text-foreground-muted">{t("price.perPerson")}</span></p>
+              <p className="font-display text-2xl font-semibold">{formatRupees(cheapestPricePerPerson)} <span className="font-sans text-xs font-normal text-foreground-muted">{t("price.perPerson")}</span></p>
               {emiFrom && <p className="text-xs text-foreground-muted">{t("price.emiFrom")} ₹{emiFrom.toLocaleString("en-IN")}/mo</p>}
             </>
           ) : (
@@ -114,7 +114,7 @@ export default function TourCard({
         </div>
         <Link
           href={`/tours/${slug}${departureOptions ? `?departureId=${departureOptions[selectedDeparture].id}` : ""}`}
-          className="mt-2 flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-center text-sm font-semibold text-white press-feedback hover:bg-accent-strong"
+          className="mt-2 flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-4 text-center text-sm font-semibold text-accent-strong press-feedback transition-colors group-hover:border-accent group-hover:bg-accent group-hover:text-white"
         >
           {t("card.viewDetails")}
           <ArrowRight size={16} aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1" />

@@ -27,6 +27,12 @@
   --success-soft: #e1f3e7;
   --danger: #b2402b;
   --danger-soft: #fae6e1;
+  /* Second, warm colour (marigold) next to the violet — used for hand-drawn
+     accents, notes and highlights, never for body text. */
+  --marigold: #e39b2d;
+  --marigold-soft: #fcefd6;
+  --ink-soft: #2a2238;
+  --accent-deep: #5b21b6;
 
   /* Spacing scale: 8 / 16 / 24 / 40 / 64 (rule 2) */
   --space-1: 8px;
@@ -63,12 +69,18 @@
   --color-success-soft: var(--success-soft);
   --color-danger: var(--danger);
   --color-danger-soft: var(--danger-soft);
+  --color-marigold: var(--marigold);
+  --color-marigold-soft: var(--marigold-soft);
+  --color-ink-soft: var(--ink-soft);
+  --color-accent-deep: var(--accent-deep);
   --radius-token-sm: var(--radius-sm);
   --radius-token-lg: var(--radius-lg);
   --font-sans: var(--font-hind);
   /* Bricolage falls back to Hind for Devanagari glyphs it doesn't cover. */
   --font-heading: var(--font-bricolage), var(--font-hind);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-hand: var(--font-caveat), "Segoe Print", cursive;
 }
 
 /* Dark mode override (Phase 2) — opt-in via the toggle, applied by adding
@@ -88,6 +100,10 @@
   --success-soft: #1c3a2a;
   --danger: #f87171;
   --danger-soft: #3a1f1f;
+  --marigold: #f2b453;
+  --marigold-soft: #3b2e1a;
+  --ink-soft: #0f0d15;
+  --accent-deep: #3b2275;
 }
 
 html {
@@ -95,7 +111,9 @@ html {
 }
 
 body {
-  background: var(--background);
+  background-color: var(--background);
+  /* Faint paper grain so the page doesn't read as a flat digital fill. */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   color: var(--foreground);
   font-family: var(--font-hind), "Noto Sans Devanagari", Arial, Helvetica, sans-serif;
 }
@@ -258,4 +276,45 @@ main, h1, h2, h3, p, button, a, input, select, textarea {
   .badge-pop, .heart-pop, .skeleton, .page-fade-in, .hero-slide, .hero-orb {
     animation: none;
   }
+}
+
+/* ---- Human touches -------------------------------------------------- */
+
+/* Hand-drawn underline that draws itself in (see components/ui/Scribble). */
+.scribble-path {
+  stroke-dasharray: 400;
+  stroke-dashoffset: 400;
+  animation: scribble-draw 1.1s 0.4s var(--ease-standard) forwards;
+}
+@keyframes scribble-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+/* Sticky-note / postcard tilt, straightened on hover. */
+.tilt-l { transform: rotate(-1.2deg); }
+.tilt-r { transform: rotate(1.1deg); }
+.tilt-l, .tilt-r { transition: transform var(--duration-small) var(--ease-standard); }
+.tilt-l:hover, .tilt-r:hover { transform: rotate(0deg) translateY(-4px); }
+
+/* Ticket-stub chip with punched notches on both sides. */
+.ticket {
+  position: relative;
+}
+.ticket::before, .ticket::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border-radius: 9999px;
+  background: var(--background);
+  border: 1px solid var(--border);
+}
+.ticket::before { left: -7px; clip-path: inset(0 0 0 50%); }
+.ticket::after { right: -7px; clip-path: inset(0 50% 0 0); }
+
+@media (prefers-reduced-motion: reduce) {
+  .scribble-path { animation: none; stroke-dashoffset: 0; }
+  .tilt-l:hover, .tilt-r:hover { transform: none; }
 }

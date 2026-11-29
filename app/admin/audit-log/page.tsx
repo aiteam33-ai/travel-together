@@ -8,7 +8,7 @@ export default async function AdminAuditLogPage() {
 
   return (
     <div>
-      <h1 className="font-heading text-2xl font-bold">Audit log</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Audit log</h1>
       <p className="text-sm text-foreground-muted">Every price and tax change, who made it, and the old and new value.</p>
       <table className="mt-4 w-full text-sm">
         <thead><tr className="text-left"><th>When</th><th>Admin</th><th>Entity</th><th>Key</th><th>Old value</th><th>New value</th></tr></thead>

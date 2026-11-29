@@ -1,7 +1,7 @@
 export default function CancellationPolicyPage() {
   return (
     <article className="prose max-w-2xl">
-      <h1 className="font-heading text-2xl font-bold">Cancellation policy</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Cancellation policy</h1>
       <p className="mt-4 text-foreground-muted">
         Each tour publishes its own cancellation fee table (by days before departure) on its detail page, since
         fee structures vary by tour type — treks and international tours often carry higher fees closer to

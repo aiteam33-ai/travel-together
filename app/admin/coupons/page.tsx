@@ -6,7 +6,7 @@ export default async function AdminCouponsPage() {
 
   return (
     <div>
-      <h1 className="font-heading text-2xl font-bold">Coupons</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Coupons</h1>
       <table className="mt-4 w-full text-sm">
         <thead><tr className="text-left"><th>Code</th><th>Description</th><th>Discount</th><th>Valid</th><th>Active</th></tr></thead>
         <tbody>

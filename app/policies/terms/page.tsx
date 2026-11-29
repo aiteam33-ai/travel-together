@@ -1,7 +1,7 @@
 export default function TermsPage() {
   return (
     <article className="prose max-w-2xl">
-      <h1 className="font-heading text-2xl font-bold">Terms of service</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Terms of service</h1>
       <p className="mt-4 text-foreground-muted">
         Bookings are confirmed only on receipt of the booking amount shown at checkout. Prices are per person on
         twin sharing unless stated otherwise, and are subject to the departure-date pricing shown at the time of

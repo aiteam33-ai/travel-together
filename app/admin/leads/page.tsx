@@ -6,7 +6,7 @@ export default async function AdminLeadsPage() {
 
   return (
     <div>
-      <h1 className="font-heading text-2xl font-bold">Leads</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Leads</h1>
       <table className="mt-4 w-full text-sm">
         <thead><tr className="text-left"><th>Name</th><th>Phone</th><th>Source</th><th>Status</th><th>Created</th></tr></thead>
         <tbody>

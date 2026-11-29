@@ -77,7 +77,7 @@ export default function MySocialsPage() {
         <div className="relative grid items-center gap-10 md:grid-cols-[1.2fr_1fr]">
           <div>
             <p className="font-heading text-xs font-bold uppercase tracking-[0.18em] text-accent">My Socials</p>
-            <h1 className="font-heading mt-3 text-3xl font-extrabold leading-tight md:text-5xl">
+            <h1 className="font-display tracking-tight mt-3 text-3xl font-extrabold leading-tight md:text-5xl">
               Plan the trip with your people — not across five apps.
             </h1>
             <p className="mt-4 max-w-xl text-lg leading-relaxed text-foreground-muted">
@@ -190,7 +190,7 @@ export default function MySocialsPage() {
       {/* Closing CTA */}
       <RevealOnScroll
         as="section"
-        className="relative overflow-hidden rounded-3xl bg-accent p-8 text-center text-white md:p-12"
+        className="relative overflow-hidden rounded-3xl bg-accent-deep p-8 text-center text-white md:p-12"
       >
         <div className="absolute -left-10 -bottom-10 h-48 w-48 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
         <h2 className="font-heading relative text-2xl font-bold md:text-3xl">Your next group trip starts here</h2>
@@ -199,7 +199,7 @@ export default function MySocialsPage() {
         </p>
         <AuthLink
           href="/socials"
-          className="group relative mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-accent press-feedback hover:bg-accent-soft"
+          className="group relative mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-7 text-sm font-semibold text-accent-deep press-feedback hover:bg-white/90"
         >
           Go to My Socials
           <ArrowRight size={16} aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1" />

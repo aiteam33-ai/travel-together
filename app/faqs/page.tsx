@@ -10,7 +10,7 @@ const FAQS = [
 export default function FaqsPage() {
   return (
     <div className="max-w-2xl">
-      <h1 className="font-heading text-2xl font-bold">Frequently asked questions</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Frequently asked questions</h1>
       <div className="mt-4 space-y-2">
         {FAQS.map((f) => (
           <details key={f.q} className="rounded-lg border border-border bg-surface p-3">

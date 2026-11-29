@@ -55,7 +55,7 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
         {trekFacets && <TreksByCategories facets={trekFacets} />}
 
         <div className="mb-4 flex items-center justify-between">
-          <h1 className="font-heading text-2xl font-bold">{results.length} {results.length === 1 ? "tour" : "tours"} found</h1>
+          <h1 className="font-display tracking-tight text-2xl font-bold">{results.length} {results.length === 1 ? "tour" : "tours"} found</h1>
           <SortSelect />
         </div>
 

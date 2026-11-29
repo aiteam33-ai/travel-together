@@ -30,7 +30,7 @@ export default async function TripCostCalculatorPage({
 
   return (
     <div>
-      <h1 className="font-heading text-3xl font-bold">Trip Expense Calculator</h1>
+      <h1 className="font-display tracking-tight text-3xl font-bold">Trip Expense Calculator</h1>
       <p className="mt-2 max-w-2xl text-foreground-muted">
         See your whole trip cost — door to door — before you talk to anyone. Pick a tour below, and every figure
         updates instantly as you change travellers, city and add-ons.

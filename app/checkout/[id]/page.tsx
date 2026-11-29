@@ -26,7 +26,7 @@ export default async function CheckoutReviewPage({ params }: { params: Promise<{
         <CheckoutStepper currentStep="Pay" />
       </div>
       <div className="space-y-6">
-        <h1 className="font-heading text-2xl font-bold">Review your booking</h1>
+        <h1 className="font-display tracking-tight text-2xl font-bold">Review your booking</h1>
         <div className="rounded-xl border border-border bg-surface p-4">
           <p className="font-semibold">{booking.tour.title}</p>
           <p className="text-sm text-foreground-muted">

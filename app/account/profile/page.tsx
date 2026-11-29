@@ -10,7 +10,7 @@ export default async function ProfilePage() {
 
   return (
     <div>
-      <h1 className="font-heading text-2xl font-bold">Profile</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Profile</h1>
       <RevealOnScroll as="div" className="mt-4 max-w-md space-y-2 rounded-xl border border-border bg-surface p-4 text-sm">
         <p><strong>Name:</strong> {user.name ?? "—"}</p>
         {user.phone && <p><strong>Mobile:</strong> {user.phone}</p>}

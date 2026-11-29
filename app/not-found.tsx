@@ -7,7 +7,7 @@ export default function NotFound() {
       <span className="flex h-16 w-16 items-center justify-center rounded-full bg-accent-soft text-accent">
         <Compass className="h-8 w-8" aria-hidden="true" />
       </span>
-      <h1 className="font-heading mt-6 text-3xl font-bold">We couldn&apos;t find that page</h1>
+      <h1 className="font-display tracking-tight mt-6 text-3xl font-bold">We couldn&apos;t find that page</h1>
       <p className="mt-3 text-foreground-muted">
         The link may be old, or the tour may no longer be running. Have a look at what&apos;s on offer right now.
       </p>

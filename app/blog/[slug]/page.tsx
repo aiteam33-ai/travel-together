@@ -31,7 +31,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   return (
     <article className="prose max-w-2xl">
-      <h1 className="font-heading text-2xl font-bold">{post.title}</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">{post.title}</h1>
       {post.body.map((p, i) => (
         <p key={i} className="mt-4 text-foreground-muted">{p}</p>
       ))}

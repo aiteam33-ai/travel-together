@@ -20,7 +20,7 @@ export default async function InviteYourGroupPage() {
   return (
     <div className="max-w-3xl">
       <p className="font-heading text-sm font-bold uppercase tracking-wide text-accent">My Socials · Step 1</p>
-      <h1 className="font-heading mt-2 text-2xl font-bold">Invite your group</h1>
+      <h1 className="font-display tracking-tight mt-2 text-2xl font-bold">Invite your group</h1>
       <p className="mt-1 text-sm text-foreground-muted">Create a trip group and bring your people in by link or mobile number.</p>
 
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">

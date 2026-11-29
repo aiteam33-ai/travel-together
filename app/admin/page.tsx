@@ -16,7 +16,7 @@ export default async function AdminPricingPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="font-heading text-2xl font-bold">Pricing &amp; tax configuration</h1>
+        <h1 className="font-display tracking-tight text-2xl font-bold">Pricing &amp; tax configuration</h1>
         <p className="mt-1 text-sm text-foreground-muted">
           Changes here take effect immediately on the calculator, tour price panel and checkout — they all read
           from this same configuration.

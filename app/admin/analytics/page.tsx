@@ -49,7 +49,7 @@ export default async function AdminAnalyticsPage() {
 
   return (
     <div>
-      <h1 className="font-heading text-2xl font-bold">Product analytics</h1>
+      <h1 className="font-display tracking-tight text-2xl font-bold">Product analytics</h1>
       <p className="text-sm text-foreground-muted">
         Derived from recorded product events (calculator used, group created, invite sent/accepted, expense added,
         checkout started, booking confirmed) and current group/expense data.

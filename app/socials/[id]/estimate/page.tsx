@@ -19,7 +19,7 @@ export default async function GroupEstimatePage({ params }: { params: Promise<{ 
   if (!group.tour) {
     return (
       <div>
-        <h1 className="font-heading text-xl font-bold">No tour selected yet</h1>
+        <h1 className="font-display tracking-tight text-xl font-bold">No tour selected yet</h1>
         <p className="mt-2 text-sm text-foreground-muted">
           Shortlist and select a tour on the <Link href={`/socials/${id}/plan`} className="underline">Plan tab</Link> first.
         </p>
@@ -34,7 +34,7 @@ export default async function GroupEstimatePage({ params }: { params: Promise<{ 
 
   return (
     <div>
-      <h1 className="font-heading text-xl font-bold">Group cost estimate</h1>
+      <h1 className="font-display tracking-tight text-xl font-bold">Group cost estimate</h1>
       <p className="mt-1 text-sm text-foreground-muted">
         Pre-filled with {joinedCount} joined member{joinedCount === 1 ? "" : "s"}. Save it so everyone in the group sees the same total.
       </p>
