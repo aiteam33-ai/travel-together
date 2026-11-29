@@ -49,7 +49,7 @@ export default function TourCard({
   const activeSeatsLeft = departureOptions ? departureOptions[selectedDeparture]?.seatsLeft : seatsLeft;
 
   return (
-    <article className="group card-hover flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-soft)] hover:border-accent/40">
+    <article className="group card-hover flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-soft)] hover:border-accent/40">
       <Link href={`/tours/${slug}`} className="relative block overflow-hidden">
         <TiltImage className="relative overflow-hidden">
           <TourImage src={heroImage} alt={`${title}, ${durationDays}-day tour`} />
@@ -61,13 +61,19 @@ export default function TourCard({
         )}
       </Link>
       <div className="flex flex-1 flex-col gap-2 p-5">
-        <Link href={`/tours/${slug}`} className="font-heading text-lg font-bold leading-snug transition-colors group-hover:text-accent">
+        {/* Always two lines tall (clamped), so titles that wrap and titles
+            that don't leave every card's price and button on the same line. */}
+        <Link
+          href={`/tours/${slug}`}
+          title={title}
+          className="font-heading line-clamp-2 min-h-[2lh] text-lg font-bold leading-snug transition-colors group-hover:text-accent"
+        >
           {title}
         </Link>
         <p className="text-sm text-foreground-muted">{durationDays} days · {durationNights} nights</p>
 
         {departureOptions && departureOptions.length > 1 ? (
-          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Departure date">
+          <div className="flex min-h-[4.25rem] flex-wrap content-start gap-1.5" role="radiogroup" aria-label="Departure date">
             {departureOptions.slice(0, 4).map((d, i) => (
               <button
                 key={d.id}
@@ -90,7 +96,7 @@ export default function TourCard({
           </div>
         ) : (
           nextDates.length > 0 && (
-            <p className="text-xs text-foreground-muted">
+            <p className="line-clamp-2 min-h-[2lh] text-xs leading-relaxed text-foreground-muted">
               {t("card.nextDates")}: {nextDates.slice(0, 3).map((d) => formatDateIST(d)).join(", ")}
             </p>
           )
