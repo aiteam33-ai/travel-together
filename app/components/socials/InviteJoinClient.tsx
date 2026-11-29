@@ -1,22 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "../auth/AuthContext";
-import LoginModal from "../auth/LoginModal";
+import { openLogin } from "../auth/openLogin";
 
 export default function InviteJoinClient({ token, groupName }: { token: string; groupName: string }) {
   const { user, loading } = useAuth();
   const router = useRouter();
-  const [showLogin, setShowLogin] = useState(false);
   const [consented, setConsented] = useState(false);
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- opens login as soon as we know the visitor is signed out
-    if (!loading && !user) setShowLogin(true);
-  }, [loading, user]);
 
   async function join() {
     setJoining(true);
@@ -55,7 +49,15 @@ export default function InviteJoinClient({ token, groupName }: { token: string; 
           {joining ? "Joining…" : "Join this group"}
         </button>
       )}
-      {showLogin && <LoginModal onClose={() => setShowLogin(false)} />}
+      {!loading && !user && (
+        <button
+          type="button"
+          onClick={() => openLogin()}
+          className="mt-4 min-h-11 w-full rounded-md bg-accent px-4 font-semibold text-white press-feedback"
+        >
+          Log in to join
+        </button>
+      )}
     </div>
   );
 }

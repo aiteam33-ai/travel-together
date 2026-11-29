@@ -7,6 +7,8 @@ import { BRAND } from "@/lib/brand";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import { DEPARTURE_CITIES, DEPARTURE_CITY_LABELS, DepartureCityCode } from "@/lib/pricing/constants";
 import LoginModal from "../auth/LoginModal";
+import { OPEN_LOGIN_EVENT, safeNextPath } from "../auth/openLogin";
+import AuthLink from "../auth/AuthLink";
 import { useAuth } from "../auth/AuthContext";
 import { useWishlist } from "../WishlistContext";
 import { useCompare } from "../CompareContext";
@@ -22,22 +24,39 @@ export default function Header() {
   const { ids: compareIds } = useCompare();
   const { unreadCount } = useSocials();
   const searchParams = useSearchParams();
-  const nextPath = searchParams.get("next");
-  // A page that requires login redirects here with ?login=1&next=<path> instead
-  // of silently bouncing the visitor to "/" — this opens the login dialog
-  // automatically and sends them on to where they were trying to go once they
-  // sign in. The lazy initializer covers a fresh page load; the effect below
-  // covers navigating here via an already-mounted Header (Header lives in the
-  // root layout and never remounts on client-side navigation, so a *later*
-  // redirect to ?login=1 would otherwise never be noticed).
-  const [loginOpen, setLoginOpen] = useState(() => searchParams.get("login") === "1");
+  // The site's one login dialog. It opens only when someone asks to sign in:
+  // the Login button, an action that needs an account (openLogin()), or a
+  // direct visit to a login-only page (the server redirects that here with
+  // ?login=1&next=<path>). Nothing else shows it.
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [loginNext, setLoginNext] = useState<string | null>(null);
 
   useEffect(() => {
-    if (searchParams.get("login") === "1") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing to an external URL change, not derived render state
-      setLoginOpen(true);
+    if (loading || searchParams.get("login") !== "1") return;
+    const next = safeNextPath(searchParams.get("next"));
+    // Strip the flag straight away so a refresh, Back, or a shared copy of
+    // this URL never pops the dialog up again on its own.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("login");
+    url.searchParams.delete("next");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    if (user) {
+      if (next) window.location.assign(next);
+      return;
     }
-  }, [searchParams]);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing to an external URL change, not derived render state
+    setLoginNext(next);
+    setLoginOpen(true);
+  }, [searchParams, loading, user]);
+
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      setLoginNext(safeNextPath((e as CustomEvent<{ next?: string }>).detail?.next));
+      setLoginOpen(true);
+    };
+    window.addEventListener(OPEN_LOGIN_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_LOGIN_EVENT, onOpen);
+  }, []);
   const [city, setCity] = useState<DepartureCityCode>("MUMBAI");
   const [condensed, setCondensed] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -127,14 +146,14 @@ export default function Header() {
 
           <ThemeToggle />
 
-          <Link href="/account/wishlist" className="relative hidden min-h-11 min-w-11 items-center justify-center rounded-md lg:flex" aria-label="Wishlist">
+          <AuthLink href="/account/wishlist" className="relative hidden min-h-11 min-w-11 items-center justify-center rounded-md lg:flex" aria-label="Wishlist">
             <span aria-hidden="true">♡</span>
             {wishlistCount > 0 && (
               <span className="badge-pop absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-xs font-semibold text-white">
                 {wishlistCount}
               </span>
             )}
-          </Link>
+          </AuthLink>
 
           {user && (
             <Link href="/socials" className="relative hidden min-h-11 items-center rounded-md px-2 text-sm font-medium lg:flex" aria-label="My Socials">
@@ -167,7 +186,10 @@ export default function Header() {
           ) : (
             <button
               type="button"
-              onClick={() => setLoginOpen(true)}
+              onClick={() => {
+                setLoginNext(null);
+                setLoginOpen(true);
+              }}
               className="min-h-11 rounded-md bg-accent px-3 text-sm font-semibold text-white press-feedback hover:bg-accent-strong"
             >
               {t("nav.login")}
@@ -179,7 +201,7 @@ export default function Header() {
       {loginOpen && (
         <LoginModal
           onClose={() => setLoginOpen(false)}
-          onSuccess={nextPath ? () => window.location.assign(nextPath) : undefined}
+          onSuccess={loginNext ? () => window.location.assign(loginNext) : undefined}
         />
       )}
     </header>
