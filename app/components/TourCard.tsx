@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { formatRupees, formatDateIST } from "@/lib/pricing/format";
 import CompareCheckbox from "./CompareCheckbox";
 import { useLocale } from "@/lib/i18n/LocaleContext";
@@ -48,7 +49,7 @@ export default function TourCard({
   const activeSeatsLeft = departureOptions ? departureOptions[selectedDeparture]?.seatsLeft : seatsLeft;
 
   return (
-    <article className="card-hover flex flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-[var(--shadow-soft)]">
+    <article className="group card-hover flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-soft)] hover:border-accent/40">
       <Link href={`/tours/${slug}`} className="relative block overflow-hidden">
         <TiltImage className="relative overflow-hidden">
           <TourImage src={heroImage} alt={`${title}, ${durationDays}-day tour`} />
@@ -59,11 +60,11 @@ export default function TourCard({
           </div>
         )}
       </Link>
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <Link href={`/tours/${slug}`} className="font-heading text-base font-bold leading-snug hover:text-accent">
+      <div className="flex flex-1 flex-col gap-2 p-5">
+        <Link href={`/tours/${slug}`} className="font-heading text-lg font-bold leading-snug transition-colors group-hover:text-accent">
           {title}
         </Link>
-        <p className="text-sm text-foreground-muted">{durationDays} days / {durationNights} nights</p>
+        <p className="text-sm text-foreground-muted">{durationDays} days · {durationNights} nights</p>
 
         {departureOptions && departureOptions.length > 1 ? (
           <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Departure date">
@@ -95,10 +96,10 @@ export default function TourCard({
           )
         )}
 
-        <div className="mt-auto">
+        <div className="mt-auto border-t border-border pt-3">
           {cheapestPricePerPerson ? (
             <>
-              <p className="text-lg font-bold">{formatRupees(cheapestPricePerPerson)} <span className="text-xs font-normal text-foreground-muted">{t("price.perPerson")}</span></p>
+              <p className="font-heading text-xl font-extrabold">{formatRupees(cheapestPricePerPerson)} <span className="font-sans text-xs font-normal text-foreground-muted">{t("price.perPerson")}</span></p>
               {emiFrom && <p className="text-xs text-foreground-muted">{t("price.emiFrom")} ₹{emiFrom.toLocaleString("en-IN")}/mo</p>}
             </>
           ) : (
@@ -107,9 +108,10 @@ export default function TourCard({
         </div>
         <Link
           href={`/tours/${slug}${departureOptions ? `?departureId=${departureOptions[selectedDeparture].id}` : ""}`}
-          className="mt-2 flex min-h-11 items-center justify-center rounded-md bg-accent px-3 text-center text-sm font-semibold text-white press-feedback hover:bg-accent-strong"
+          className="mt-2 flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-accent px-4 text-center text-sm font-semibold text-white press-feedback hover:bg-accent-strong"
         >
           {t("card.viewDetails")}
+          <ArrowRight size={16} aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1" />
         </Link>
         <CompareCheckbox tourId={tourId} />
       </div>

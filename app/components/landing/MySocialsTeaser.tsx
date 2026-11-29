@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import RevealOnScroll from "../motion/RevealOnScroll";
 import SpringPopIn from "../animations/SpringPopIn";
 
@@ -13,24 +14,25 @@ export default function MySocialsTeaser() {
   return (
     <RevealOnScroll
       as="section"
-      className="relative overflow-hidden rounded-2xl border border-border bg-gradient-to-br from-accent-soft via-surface to-surface p-8 md:p-10"
+      className="relative overflow-hidden rounded-3xl border border-border bg-gradient-to-br from-accent-soft via-surface to-surface p-8 md:p-12"
     >
       <div className="absolute -right-10 -top-10 h-40 w-40 rounded-full bg-accent/10 blur-3xl" aria-hidden="true" />
-      <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+      <div className="relative flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
         <div className="max-w-xl">
-          <p className="font-heading text-sm font-bold uppercase tracking-wide text-accent">My Socials</p>
-          <h2 className="font-heading mt-2 text-2xl font-bold md:text-3xl">
+          <p className="font-heading text-xs font-bold uppercase tracking-[0.18em] text-accent">My Socials</p>
+          <h2 className="font-heading mt-2 text-2xl font-bold leading-tight md:text-3xl">
             Planning with people? There&apos;s a better way.
           </h2>
-          <p className="mt-3 text-foreground-muted">
+          <p className="mt-3 leading-relaxed text-foreground-muted">
             Ditch the scattered WhatsApp group and spreadsheet. Chat, vote, split costs and stay safe together —
             all in one place, built around the trip you&apos;re actually booking.
           </p>
           <Link
             href="/my-socials"
-            className="mt-6 inline-flex min-h-11 items-center rounded-md bg-accent px-6 text-sm font-semibold text-white press-feedback hover:bg-accent-strong"
+            className="group mt-6 inline-flex min-h-12 items-center gap-2 rounded-full bg-accent px-7 text-sm font-semibold text-white press-feedback hover:bg-accent-strong"
           >
             Discover My Socials
+            <ArrowRight size={16} aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1" />
           </Link>
         </div>
 
