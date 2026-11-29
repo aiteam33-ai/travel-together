@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Playfair_Display } from "next/font/google";
-import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
+import { motion } from "framer-motion";
 import { Compass } from "lucide-react";
 import { usePrefersReducedMotion } from "@/lib/motion/reduced-motion";
 import ParticleField from "../components/welcome/ParticleField";
@@ -30,27 +30,6 @@ function markWelcomeSeen() {
 export default function WelcomeExperience() {
   const reduced = usePrefersReducedMotion();
   const [leaving, setLeaving] = useState(false);
-
-  // Subtle cursor-driven parallax on the background video (desktop only,
-  // disabled under reduced motion) — a small, capped shift for depth, not a
-  // full tilt effect. Heavily damped, low-stiffness spring so it reads as a
-  // smoothed/stabilized drift rather than tracking the cursor directly —
-  // there's no real per-frame stabilization to apply (no footage-processing
-  // tool available here), so this plus the oversized crop below is the
-  // honest, purely-visual version: nothing ever snaps or reveals an edge.
-  const pointerX = useMotionValue(0);
-  const pointerY = useMotionValue(0);
-  const springX = useSpring(pointerX, { stiffness: 18, damping: 30, mass: 0.6 });
-  const springY = useSpring(pointerY, { stiffness: 18, damping: 30, mass: 0.6 });
-  const videoX = useTransform(springX, [-1, 1], [-10, 10]);
-  const videoY = useTransform(springY, [-1, 1], [-7, 7]);
-
-  function onPointerMove(e: React.PointerEvent) {
-    if (reduced || e.pointerType !== "mouse") return;
-    const { innerWidth, innerHeight } = window;
-    pointerX.set((e.clientX / innerWidth) * 2 - 1);
-    pointerY.set((e.clientY / innerHeight) * 2 - 1);
-  }
 
   // This component is `fixed`, covering the normal site chrome (Header,
   // Footer, BottomTabBar) that the root layout now always renders — that's
@@ -127,33 +106,12 @@ export default function WelcomeExperience() {
   return (
     <div
       className="fixed inset-0 z-[100] overflow-hidden bg-black"
-      onPointerMove={onPointerMove}
     >
-      {/* Cinematic background video — aerial sunrise over mountain clouds.
-          Wrapped in an oversized, parallax-shifted container so the small
-          cursor-driven shift never reveals an edge. A permanent ~4% crop
-          (scale 1.04 base) plus GPU-locked compositing is the "stabilization":
-          it swallows the drone footage's own micro-jitter at the frame edges
-          and stops sub-pixel transform rounding from reading as a flicker. */}
-      <motion.div
-        className="absolute -inset-6"
-        style={{
-          x: reduced ? undefined : videoX,
-          y: reduced ? undefined : videoY,
-          z: 0,
-          willChange: "transform",
-        }}
-      >
-        {/* The slow zoom lives on this wrapper (not the video) so the still
-            and the video underneath it always match scale — no visible jump
-            when the video fades in over the still. */}
-        <motion.div
-          className="absolute inset-0"
-          style={{ z: 0, willChange: "transform" }}
-          initial={{ scale: 1.04 }}
-          animate={reduced ? undefined : { scale: 1.1 }}
-          transition={reduced ? undefined : { duration: 26, ease: [0.45, 0, 0.55, 1], repeat: Infinity, repeatType: "mirror" }}
-        >
+      {/* Cinematic background video. Deliberately held still: no zoom and
+          no cursor parallax — a constantly re-scaling full-screen video read
+          as shaking on phones. A fixed 4% crop hides the drone footage's own
+          micro-jitter at the frame edges. */}
+      <div className="absolute inset-0" style={{ transform: "translateZ(0) scale(1.04)" }}>
           {/* Optimized still underneath the video: shows immediately (Next
               serves it resized/compressed for the device) and stays visible
               while the video downloads or if the browser refuses to
@@ -177,8 +135,7 @@ export default function WelcomeExperience() {
             playsInline
             preload="auto"
           />
-        </motion.div>
-      </motion.div>
+      </div>
 
       {/* Ambient floating dust over the video, under the readability overlay */}
       {!reduced && <ParticleField />}

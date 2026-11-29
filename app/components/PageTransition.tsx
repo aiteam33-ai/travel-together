@@ -9,8 +9,11 @@ import { usePathname } from "next/navigation";
  */
 export default function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  // No fade on the full-screen welcome intro: while an ancestor is fading
+  // (opacity < 1) it traps the intro's z-index, so the site header/footer
+  // flashed over it and the screen appeared to jolt on load.
   return (
-    <div key={pathname} className="page-fade-in">
+    <div key={pathname} className={pathname === "/welcome" ? undefined : "page-fade-in"}>
       {children}
     </div>
   );

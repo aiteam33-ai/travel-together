@@ -99,6 +99,7 @@ export default function Header() {
   }, [hidden]);
 
   return (
+    <>
     <header
       ref={headerRef}
       className={`sticky top-0 z-40 border-b border-border/70 bg-surface/80 backdrop-blur-lg print:hidden transition-transform duration-300 ${
@@ -198,12 +199,16 @@ export default function Header() {
         </div>
       </div>
       <Breadcrumbs />
-      {loginOpen && (
-        <LoginModal
-          onClose={() => setLoginOpen(false)}
-          onSuccess={loginNext ? () => window.location.assign(loginNext) : undefined}
-        />
-      )}
     </header>
+    {/* Outside <header> on purpose: the header's transform (it slides away
+        on scroll) and backdrop blur would otherwise pin this fixed-position
+        dialog to the header — half off-screen once you've scrolled. */}
+    {loginOpen && (
+      <LoginModal
+        onClose={() => setLoginOpen(false)}
+        onSuccess={loginNext ? () => window.location.assign(loginNext) : undefined}
+      />
+    )}
+    </>
   );
 }

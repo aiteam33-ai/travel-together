@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useAuth } from "./AuthContext";
 import { usePrefersReducedMotion } from "@/lib/motion/reduced-motion";
-import { BRAND } from "@/lib/brand";
 
 type Step = "identifier" | "otp" | "name";
 
@@ -126,6 +125,34 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
     }
   }
 
+  const [guestMode, setGuestMode] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const noChannels = !!channels && !channels.sms && !channels.email;
+
+  async function continueAsGuest() {
+    if (busy) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch("/api/auth/guest", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(data?.error ?? "Something went wrong. Please try again.");
+        return;
+      }
+      await refresh();
+      syncAfterLogin();
+      onClose();
+      onSuccess?.();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function saveName() {
     const res = await fetch("/api/auth/update-name", {
       method: "POST",
@@ -142,7 +169,7 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -159,7 +186,7 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 id="login-title" className="font-heading text-lg font-bold">
-            {step === "identifier" && "Log in or sign up"}
+            {step === "identifier" && (guestMode || noChannels ? "Let's get you started" : "Log in or sign up")}
             {step === "otp" && "Enter the OTP"}
             {step === "name" && "Welcome! What's your name?"}
           </h2>
@@ -174,17 +201,45 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
           </p>
         )}
 
-        {step === "identifier" && channels && !channels.sms && !channels.email && (
-          <p className="rounded-md bg-accent-soft px-3 py-3 text-sm">
-            Online login is being set up and isn&apos;t available just yet. To book or ask about a trip, call us on{" "}
-            <a href={`tel:${BRAND.supportPhone.replace(/\s/g, "")}`} className="font-semibold text-accent underline">
-              {BRAND.supportPhone}
-            </a>
-            .
-          </p>
+        {step === "identifier" && channels && (guestMode || noChannels) && (
+          <div className="space-y-3">
+            <p className="text-sm text-foreground-muted">
+              Just tell us your name and you&apos;re in — plan with My Socials, save trips and manage bookings.
+            </p>
+            <label className="block text-sm font-medium">
+              Your name
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") continueAsGuest();
+                }}
+                autoFocus
+                autoComplete="name"
+                placeholder="e.g. Priya Sharma"
+                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={continueAsGuest}
+              disabled={busy}
+              className="w-full rounded-md bg-accent py-2 font-semibold text-white hover:bg-accent-strong disabled:opacity-60"
+            >
+              {busy ? "Getting things ready…" : "Continue"}
+            </button>
+            <p className="text-xs text-foreground-muted">
+              Your account stays signed in on this device. Logging out ends it.
+            </p>
+            {!noChannels && (
+              <button type="button" onClick={() => setGuestMode(false)} className="text-sm underline">
+                Use mobile or email instead
+              </button>
+            )}
+          </div>
         )}
 
-        {step === "identifier" && channels && (channels.sms || channels.email) && (
+        {step === "identifier" && channels && !guestMode && !noChannels && (
           <div className="space-y-3">
             {channels.sms && channels.email && (
               <div className="flex gap-2 text-sm">
@@ -216,6 +271,18 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
             </label>
             <button type="button" onClick={sendOtp} className="w-full rounded-md bg-accent py-2 font-semibold text-white hover:bg-accent-strong">
               Send OTP
+            </button>
+            <div className="flex items-center gap-3 text-xs text-foreground-muted">
+              <span className="h-px flex-1 bg-border" />
+              or
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            <button
+              type="button"
+              onClick={() => setGuestMode(true)}
+              className="w-full rounded-md border border-border py-2 text-sm font-semibold hover:border-accent hover:text-accent"
+            >
+              Continue as guest
             </button>
           </div>
         )}
