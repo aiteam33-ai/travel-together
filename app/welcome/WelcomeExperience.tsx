@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { Playfair_Display } from "next/font/google";
 import { motion, useMotionValue, useSpring, useTransform } from "framer-motion";
@@ -65,6 +66,43 @@ export default function WelcomeExperience() {
     };
   }, []);
 
+  // Mobile browsers only autoplay video that's muted *as parsed from the
+  // HTML* — but React never writes the `muted` attribute into server-rendered
+  // markup (it only sets the property after hydration), so phones saw an
+  // un-muted autoplay video and blocked it, leaving a black screen. Force
+  // muted here and start playback explicitly, retrying once the video can
+  // play and on the visitor's first tap (Low Power Mode / data saver can
+  // still refuse; the poster image underneath covers that case).
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v) return;
+    v.muted = true;
+    v.defaultMuted = true;
+    v.setAttribute("muted", "");
+    const tryPlay = () => {
+      v.play().catch(() => {});
+    };
+    // Autoplay can begin from the server HTML before React hydrates, so the
+    // "playing" event may already have fired — check the live state too.
+    const markPlaying = () => setVideoPlaying(true);
+    if (!v.paused && v.currentTime > 0) markPlaying();
+    v.addEventListener("playing", markPlaying);
+    v.addEventListener("timeupdate", markPlaying, { once: true });
+    tryPlay();
+    v.addEventListener("canplay", tryPlay);
+    window.addEventListener("touchstart", tryPlay, { once: true, passive: true });
+    window.addEventListener("pointerdown", tryPlay, { once: true });
+    return () => {
+      v.removeEventListener("playing", markPlaying);
+      v.removeEventListener("timeupdate", markPlaying);
+      v.removeEventListener("canplay", tryPlay);
+      window.removeEventListener("touchstart", tryPlay);
+      window.removeEventListener("pointerdown", tryPlay);
+    };
+  }, []);
+
   // A full navigation (not next/navigation's router.push) — this is a
   // one-time, once-per-visitor click leaving a chromeless page for a
   // completely different layout, so there's nothing soft-navigation buys
@@ -106,20 +144,40 @@ export default function WelcomeExperience() {
           willChange: "transform",
         }}
       >
-        <motion.video
-          className="h-full w-full object-cover"
-          src="/videos/welcome.mp4"
-          poster="/images/welcome-poster.jpg"
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
+        {/* The slow zoom lives on this wrapper (not the video) so the still
+            and the video underneath it always match scale — no visible jump
+            when the video fades in over the still. */}
+        <motion.div
+          className="absolute inset-0"
           style={{ z: 0, willChange: "transform" }}
           initial={{ scale: 1.04 }}
           animate={reduced ? undefined : { scale: 1.1 }}
           transition={reduced ? undefined : { duration: 26, ease: [0.45, 0, 0.55, 1], repeat: Infinity, repeatType: "mirror" }}
-        />
+        >
+          {/* Optimized still underneath the video: shows immediately (Next
+              serves it resized/compressed for the device) and stays visible
+              while the video downloads or if the browser refuses to
+              autoplay — so the screen is never just black. */}
+          <Image
+            src="/images/welcome-poster.jpg"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            className="object-cover"
+          />
+          <video
+            ref={videoRef}
+            className={`relative h-full w-full object-cover transition-opacity duration-700 ${videoPlaying ? "opacity-100" : "opacity-0"}`}
+            src="/videos/welcome.mp4"
+            poster="/images/welcome-poster.jpg"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+          />
+        </motion.div>
       </motion.div>
 
       {/* Ambient floating dust over the video, under the readability overlay */}
