@@ -1,5 +1,5 @@
 import { prisma } from "../db/client";
-import { sendMessage } from "../mocks/outbox";
+import { emailConfigured, isProduction, sendEmail, sendOtpSms, smsConfigured } from "../messaging/providers";
 
 const OTP_TTL_MINUTES = 5;
 const MAX_ATTEMPTS = 5;
@@ -18,23 +18,60 @@ async function checkRequestRateLimit(identifier: string): Promise<boolean> {
   return count < REQUEST_RATE_LIMIT_PER_HOUR;
 }
 
+/** Which login channels can actually deliver a code right now. */
+export function availableOtpChannels() {
+  // Locally, an unconfigured channel still works via the console log below.
+  return {
+    sms: smsConfigured() || !isProduction,
+    email: emailConfigured() || !isProduction,
+  };
+}
+
 /**
- * Mock OTP provider: logs the code to the server console and the outbox
- * instead of sending a real SMS/email. Swap sendMessage's body for a real
- * provider later without changing any call site.
+ * Sends a login code through the real provider for that channel (Brevo for
+ * email, 2Factor for SMS — see lib/messaging/providers.ts). In local
+ * development an unconfigured channel logs the code to the server console
+ * instead; in production it refuses rather than claim a code was sent.
  */
 export async function requestOtp(
   identifier: string,
   channel: "SMS" | "EMAIL" = "SMS"
 ): Promise<{ sent: boolean; reason?: string }> {
+  const configured = channel === "SMS" ? smsConfigured() : emailConfigured();
+  if (!configured && isProduction) {
+    return {
+      sent: false,
+      reason: channel === "SMS" ? "Login by mobile isn't available yet — please use email." : "Login by email isn't available yet — please use your mobile number.",
+    };
+  }
   if (!(await checkRequestRateLimit(identifier))) {
     return { sent: false, reason: "Too many OTP requests. Please try again in an hour." };
   }
   const code = generateCode();
   const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000);
-  await prisma.otpCode.create({ data: { identifier, code, expiresAt } });
-  console.log(`[OTP] code for ${identifier}: ${code} (valid ${OTP_TTL_MINUTES} min)`);
-  await sendMessage(channel, identifier, `Your Parikrama Holidays OTP is ${code}. Valid for ${OTP_TTL_MINUTES} minutes.`);
+  const record = await prisma.otpCode.create({ data: { identifier, code, expiresAt } });
+
+  if (!configured) {
+    console.log(`[OTP dev] code for ${identifier}: ${code} (valid ${OTP_TTL_MINUTES} min)`);
+    return { sent: true };
+  }
+
+  try {
+    if (channel === "SMS") {
+      await sendOtpSms(identifier, code);
+    } else {
+      await sendEmail(
+        identifier,
+        `Your Parikrama Holidays login code: ${code}`,
+        `Your Parikrama Holidays login code is ${code}. It's valid for ${OTP_TTL_MINUTES} minutes. If you didn't ask for this, you can ignore this email.`
+      );
+    }
+  } catch (err) {
+    console.error(`[OTP] ${channel} delivery failed for ${identifier}:`, err);
+    // Don't leave an unusable code behind (or count it against the rate limit).
+    await prisma.otpCode.delete({ where: { id: record.id } });
+    return { sent: false, reason: "We couldn't send the code right now. Please try again in a minute." };
+  }
   return { sent: true };
 }
 

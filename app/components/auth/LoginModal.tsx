@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { useAuth } from "./AuthContext";
 import { usePrefersReducedMotion } from "@/lib/motion/reduced-motion";
+import { BRAND } from "@/lib/brand";
 
 type Step = "identifier" | "otp" | "name";
 
@@ -38,6 +39,26 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
   useEffect(() => {
     const t = setInterval(() => setResendIn((s) => (s > 0 ? s - 1 : 0)), 1000);
     return () => clearInterval(t);
+  }, []);
+
+  // Only offer the login methods that can actually deliver a code right now
+  // (a channel without a configured SMS/email provider is hidden in production).
+  const [channels, setChannels] = useState<{ sms: boolean; email: boolean } | null>(null);
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/channels")
+      .then((r) => r.json())
+      .then((c: { sms: boolean; email: boolean }) => {
+        if (cancelled) return;
+        setChannels(c);
+        if (!c.sms && c.email) setMode("email");
+      })
+      .catch(() => {
+        if (!cancelled) setChannels({ sms: true, email: true });
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -153,24 +174,36 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
           </p>
         )}
 
-        {step === "identifier" && (
+        {step === "identifier" && channels && !channels.sms && !channels.email && (
+          <p className="rounded-md bg-accent-soft px-3 py-3 text-sm">
+            Online login is being set up and isn&apos;t available just yet. To book or ask about a trip, call us on{" "}
+            <a href={`tel:${BRAND.supportPhone.replace(/\s/g, "")}`} className="font-semibold text-accent underline">
+              {BRAND.supportPhone}
+            </a>
+            .
+          </p>
+        )}
+
+        {step === "identifier" && channels && (channels.sms || channels.email) && (
           <div className="space-y-3">
-            <div className="flex gap-2 text-sm">
-              <button
-                type="button"
-                onClick={() => setMode("phone")}
-                className={`rounded-md px-3 py-1 ${mode === "phone" ? "bg-accent text-white" : "border border-border"}`}
-              >
-                Mobile + OTP
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode("email")}
-                className={`rounded-md px-3 py-1 ${mode === "email" ? "bg-accent text-white" : "border border-border"}`}
-              >
-                Email + OTP
-              </button>
-            </div>
+            {channels.sms && channels.email && (
+              <div className="flex gap-2 text-sm">
+                <button
+                  type="button"
+                  onClick={() => setMode("phone")}
+                  className={`rounded-md px-3 py-1 ${mode === "phone" ? "bg-accent text-white" : "border border-border"}`}
+                >
+                  Mobile + OTP
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMode("email")}
+                  className={`rounded-md px-3 py-1 ${mode === "email" ? "bg-accent text-white" : "border border-border"}`}
+                >
+                  Email + OTP
+                </button>
+              </div>
+            )}
             <label className="block text-sm font-medium">
               {mode === "phone" ? "Mobile number" : "Email address"}
               <input
@@ -190,7 +223,8 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
         {step === "otp" && (
           <div className="space-y-3">
             <p className="text-sm text-foreground-muted">
-              We sent a 6-digit code to <strong>{identifier}</strong>. Check the server console for the demo OTP.
+              We sent a 6-digit code to <strong>{identifier}</strong>. It&apos;s valid for 5 minutes
+              {mode === "email" ? " — check your spam folder if it isn't in your inbox." : "."}
             </p>
             <label className="block text-sm font-medium">
               Enter OTP
