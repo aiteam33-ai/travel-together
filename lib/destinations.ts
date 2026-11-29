@@ -11,6 +11,9 @@ export const CONTINENT_BY_COUNTRY: Record<string, string> = {
   Switzerland: "Europe",
   France: "Europe",
   Nepal: "Asia",
+  "Sri Lanka": "Asia",
+  Maldives: "Asia",
+  Japan: "Asia",
 };
 
 export function continentFor(country: string): string {

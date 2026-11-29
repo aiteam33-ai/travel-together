@@ -2,6 +2,7 @@ import { PrismaClient } from "@prisma/client";
 import { DEPARTURE_CITIES, DepartureCityCode } from "../lib/pricing/constants";
 import { tourPhoto, tourGallery } from "../lib/images";
 import { TOUR_PHOTOS, tourPhotoUrl } from "../lib/tour-photos";
+import { EXTRA_TOURS, EXTRA_TOUR_PHOTOS } from "./tours-extra";
 
 const prisma = new PrismaClient();
 
@@ -743,8 +744,17 @@ async function main() {
 
   const cities: DepartureCityCode[] = DEPARTURE_CITIES.filter((c) => c !== "JOIN_AT_DESTINATION") as DepartureCityCode[];
 
-  for (const [idx, t] of TOURS.entries()) {
+  // Second catalogue batch (prisma/tours-extra.ts) — the same records that
+  // prisma/add-tours.ts adds to an existing database without wiping it.
+  const ALL_TOURS: (TourSeed & { region?: string; extra?: boolean })[] = [
+    ...TOURS,
+    ...EXTRA_TOURS.map((t) => ({ ...t, extra: true })),
+  ];
+
+  for (const [idx, t] of ALL_TOURS.entries()) {
     const slug = slugify(t.title);
+    const extraPhotos = EXTRA_TOUR_PHOTOS[t.title]?.map((id) => `https://images.unsplash.com/${id}`);
+    const photos = TOUR_PHOTOS[t.title] ?? extraPhotos;
     const itinerary = t.itineraryTitles.map((title, i) => ({
       day: i + 1,
       title,
@@ -756,7 +766,7 @@ async function main() {
         slug,
         title: t.title,
         category: t.category,
-        region: REGION_BY_TITLE[t.title] ?? null,
+        region: REGION_BY_TITLE[t.title] ?? t.region ?? null,
         country: t.country ?? null,
         tags: t.tags.join(","),
         summary: t.summary,
@@ -769,10 +779,8 @@ async function main() {
         altitudeMeters: t.altitudeMeters,
         fitnessNote: t.fitnessNote,
         gearList: t.gearList ? JSON.stringify(t.gearList) : null,
-        heroImage: TOUR_PHOTOS[t.title] ? tourPhotoUrl(TOUR_PHOTOS[t.title][0]) : tourPhoto(slug),
-        gallery: TOUR_PHOTOS[t.title]
-          ? TOUR_PHOTOS[t.title].slice(1).map((g) => tourPhotoUrl(g)).join(",")
-          : tourGallery(slug).join(","),
+        heroImage: photos ? tourPhotoUrl(photos[0]) : tourPhoto(slug),
+        gallery: photos ? photos.slice(1).map((g) => tourPhotoUrl(g)).join(",") : tourGallery(slug).join(","),
         itinerary: JSON.stringify(itinerary),
         inclusions: JSON.stringify(t.inclusions),
         exclusions: JSON.stringify(t.exclusions),
@@ -822,9 +830,10 @@ async function main() {
       }
     }
 
-    // Sample reviews, clearly marked as sample data
+    // Sample reviews, clearly marked as sample data (first batch only — the
+    // extra batch starts with no reviews, as it does in production).
     const sampleReviewers = ["Anita Sharma", "Rohit Mehta", "Priya Nair", "Deepak Kulkarni"];
-    for (let r = 0; r < 2 + (idx % 3); r++) {
+    for (let r = 0; r < (t.extra ? 0 : 2 + (idx % 3)); r++) {
       const travelDate = new Date();
       travelDate.setDate(travelDate.getDate() - 30 - r * 40);
       await prisma.review.create({
