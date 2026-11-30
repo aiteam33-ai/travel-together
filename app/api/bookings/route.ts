@@ -2,9 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/client";
-import { buildPricingInput } from "@/lib/pricing/build-input";
-import { computePricing } from "@/lib/pricing/engine";
-import { travellerCountsSchema } from "@/lib/validation/calculator";
+import { quoteTrip, PricingRequestError } from "@/lib/pricing";
+import { calculatorRequestSchema } from "@/lib/validation/calculator";
 import { requireMembership, logEvent } from "@/lib/groups/access";
 import { addSystemFeedEntry } from "@/lib/groups/feed";
 
@@ -16,16 +15,10 @@ const travellerDetailSchema = z.object({
   passportExpiry: z.string().optional(),
 });
 
-const schema = z.object({
-  departureId: z.string(),
-  departureCity: z.string(),
-  travellers: travellerCountsSchema,
+// The same choices-only request as the calculator (no prices accepted), plus
+// who's travelling and an optional group.
+const schema = calculatorRequestSchema.extend({
   travellerDetails: z.array(travellerDetailSchema).default([]),
-  joiningMode: z.string().optional(),
-  addOns: z.record(z.string(), z.any()).default({}),
-  spendPreset: z.enum(["BUDGET", "COMFORT", "PREMIUM"]).default("COMFORT"),
-  couponCode: z.string().optional(),
-  amountDuePercentNow: z.number().min(1).max(100).default(25),
   groupId: z.string().optional(),
 });
 
@@ -53,8 +46,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Not enough seats left on this departure." }, { status: 400 });
   }
 
-  const input = await buildPricingInput(body);
-  const output = computePricing(input);
+  // The server prices the booking itself; nothing price-related comes from the browser.
+  let quote;
+  try {
+    quote = await quoteTrip(body);
+  } catch (e) {
+    if (e instanceof PricingRequestError) return NextResponse.json({ error: e.message }, { status: 400 });
+    throw e;
+  }
+  const { input, output } = quote;
 
   const bookingRef = `PH${Date.now().toString(36).toUpperCase()}`;
   const holdExpiresAt = new Date(Date.now() + HOLD_MINUTES * 60 * 1000);

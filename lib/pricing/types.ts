@@ -70,6 +70,10 @@ export interface PricingEngineInput {
   joiningTravel: JoiningTravelSelection;
   addOns: AddOnSelections;
   personalSpending: PersonalSpendingInput;
+  /** Travel insurance price per traveller per day (paise), from pricing config. */
+  insurancePerPersonPerDay?: number;
+  /** Result of checking the coupon the customer entered, passed through to the output. */
+  coupon?: CouponResult;
   couponDiscountPercent?: number;
   couponDiscountFlat?: number; // paise
   gstRatePercent: number; // e.g. 5
@@ -79,6 +83,13 @@ export interface PricingEngineInput {
   amountDuePercentNow: number; // e.g. 25 for booking amount, 100 for full
   /** Admin-editable, effective-dated tiers; sorted ascending by minTravellers by the caller is not required. */
   groupDiscountTiers?: GroupDiscountTier[];
+}
+
+export interface CouponResult {
+  code: string;
+  applied: boolean;
+  /** Why it didn't apply, in plain words. */
+  reason?: string;
 }
 
 export interface LineItem {
@@ -108,6 +119,7 @@ export interface PricingEngineOutput {
   amountDueNow: number;
   amountDueLater: number;
   dueLaterDate?: string; // ISO date the balance is due, when there is a balance
+  coupon?: CouponResult;
   /** Booking amount vs balance and when the balance is due. */
   paymentSchedule?: {
     bookingAmount: number; // paise, payable now

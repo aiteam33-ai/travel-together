@@ -65,7 +65,9 @@ export function computePricing(input: PricingEngineInput): PricingEngineOutput {
   }
 
   if (input.addOns.travelInsurance) {
-    paidToUs.push({ label: "Travel insurance", amount: 0, isEstimate: true });
+    // Every traveller (infants included) for every day of the tour.
+    const insurance = (input.insurancePerPersonPerDay ?? 0) * input.personalSpending.days * totalTravellers;
+    paidToUs.push({ label: `Travel insurance (${totalTravellers} × ${input.personalSpending.days} days)`, amount: insurance, isEstimate: true });
   }
   if (input.addOns.visaFees && input.isInternational) {
     paidToUs.push({ label: "Visa fees", amount: 0, isEstimate: true });
@@ -192,6 +194,7 @@ export function computePricing(input: PricingEngineInput): PricingEngineOutput {
     amountDueLater,
     ...(amountDueLater > 0 && balanceDueDate ? { dueLaterDate: balanceDueDate } : {}),
     paymentSchedule,
+    ...(input.coupon ? { coupon: input.coupon } : {}),
     emiOptions,
     totalTravellers,
     groupDiscount: {

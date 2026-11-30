@@ -232,14 +232,16 @@ model GroupDiscountTier {
 }
 
 model Coupon {
-  id              String   @id @default(cuid())
-  code            String   @unique
-  description     String
-  discountPercent Float?
-  discountFlat    Int? // paise
-  validFrom       DateTime
-  validTo         DateTime
-  active          Boolean  @default(true)
+  id                     String   @id @default(cuid())
+  code                   String   @unique
+  description            String
+  discountPercent        Float?
+  discountFlat           Int? // paise
+  validFrom              DateTime
+  validTo                DateTime
+  /// Only for bookings made at least this many days before departure (e.g. early-bird).
+  minDaysBeforeDeparture Int?
+  active                 Boolean  @default(true)
 }
 
 model WishlistItem {

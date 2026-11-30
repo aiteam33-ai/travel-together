@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { TRAVEL_MODES } from "../pricing/constants";
 
 export const travellerCountsSchema = z.object({
   adults: z.number().int().min(1).max(20),
@@ -13,21 +14,16 @@ export const calculatorRequestSchema = z.object({
   departureId: z.string().min(1),
   departureCity: z.string().min(1),
   travellers: travellerCountsSchema,
-  joiningMode: z.string().optional(),
-  joiningFareOverride: z.number().int().min(0).optional(),
+  joiningMode: z.enum(TRAVEL_MODES).optional(),
+  // Choices only — no prices. Unknown keys (e.g. a price someone adds to the
+  // request) are stripped by zod and never reach the pricing engine.
   addOns: z
     .object({
       travelInsurance: z.boolean().optional(),
       visaFees: z.boolean().optional(),
-      excursionIds: z.array(z.string()).optional(),
-      excursionsTotal: z.number().int().min(0).optional(),
-      roomUpgrade: z.boolean().optional(),
-      roomUpgradePricePerRoom: z.number().int().min(0).optional(),
-      homeCityAirportTransfer: z.boolean().optional(),
     })
     .default({}),
   spendPreset: z.enum(["BUDGET", "COMFORT", "PREMIUM"]).default("COMFORT"),
-  spendPerDayOverride: z.number().int().min(0).optional(),
-  couponCode: z.string().optional(),
+  couponCode: z.string().max(40).optional(),
   amountDuePercentNow: z.number().min(1).max(100).default(25),
 });

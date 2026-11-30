@@ -911,7 +911,7 @@ async function main() {
 
   await prisma.coupon.createMany({
     data: [
-      { code: "EARLYBIRD10", description: "10% off for bookings made 60+ days in advance", discountPercent: 10, validFrom: effectiveFrom, validTo: new Date("2027-12-31"), active: true },
+      { code: "EARLYBIRD10", description: "10% off for bookings made 60+ days in advance", discountPercent: 10, minDaysBeforeDeparture: 60, validFrom: effectiveFrom, validTo: new Date("2027-12-31"), active: true },
       { code: "FLAT2000", description: "Flat ₹2,000 off", discountFlat: 200000, validFrom: effectiveFrom, validTo: new Date("2027-12-31"), active: true },
     ],
   });

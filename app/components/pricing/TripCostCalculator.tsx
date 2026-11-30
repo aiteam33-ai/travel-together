@@ -17,7 +17,15 @@ interface DepartureOption {
 }
 
 const SPEND_LABELS: Record<string, string> = { BUDGET: "Budget", COMFORT: "Comfort", PREMIUM: "Premium" };
-const MODE_LABELS: Record<string, string> = { FLIGHT: "Flight", TRAIN: "Train", BUS: "Bus", OWN_ARRANGEMENT: "My own arrangement" };
+const MODE_LABELS: Record<string, string> = {
+  FLIGHT: "Flight",
+  TRAIN_SLEEPER: "Train (Sleeper)",
+  TRAIN_3AC: "Train (3AC)",
+  TRAIN_2AC: "Train (2AC)",
+  TRAIN_1AC: "Train (1AC)",
+  VANDE_BHARAT_CC: "Vande Bharat (Chair Car)",
+  OWN_ARRANGEMENT: "My own arrangement",
+};
 const num = (v: string | null, fallback: number) => (v !== null && !Number.isNaN(Number(v)) ? Number(v) : fallback);
 
 // Query keys this calculator owns; anything else in the URL (e.g. tourSlug
@@ -295,6 +303,11 @@ export default function TripCostCalculator({
         <label className="block text-sm font-medium">
           Coupon Code
           <input value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} placeholder="Optional" className={selectClass} />
+          {output?.coupon && couponCode.trim() && output.coupon.code === couponCode.trim().toUpperCase() && (
+            <span role="status" className={`mt-1 block text-xs font-medium ${output.coupon.applied ? "text-success" : "text-danger"}`}>
+              {output.coupon.applied ? `${output.coupon.code} applied` : output.coupon.reason}
+            </span>
+          )}
         </label>
 
         <div className="flex flex-wrap gap-2 pt-1">

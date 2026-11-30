@@ -1,31 +1,37 @@
 import { prisma } from "../db/client";
 import { DEPARTURE_CITY_LABELS, type DepartureCityCode } from "./constants";
-import { getTaxRate, getPricingConfig, getEmiOptions, getActiveCoupon, getGroupDiscountTiers, SPEND_PRESET_KEYS } from "./config";
-import type { PricingEngineInput, TravellerCounts, AddOnSelections, JoiningTravelSelection, SpendPreset } from "./types";
+import { getTaxRate, getPricingConfig, getEmiOptions, getCouponDecision, getGroupDiscountTiers, SPEND_PRESET_KEYS } from "./config";
+import type { PricingEngineInput, TravellerCounts, AddOnSelections, JoiningTravelSelection, SpendPreset, CouponResult } from "./types";
 
+/**
+ * What a customer can choose. Deliberately contains NO prices: every amount
+ * (tour price, travel fares, insurance, taxes, coupons) is looked up on the
+ * server, so a tampered request can't change what's charged.
+ */
 export interface CalculatorRequestInput {
   departureId: string;
   departureCity: string; // DepartureCityCode or "JOIN_AT_DESTINATION"
   travellers: TravellerCounts;
   joiningMode?: string;
-  joiningFareOverride?: number; // paise
-  addOns: Partial<AddOnSelections>;
+  addOns: { travelInsurance?: boolean; visaFees?: boolean };
   spendPreset: SpendPreset;
-  spendPerDayOverride?: number; // paise
   couponCode?: string;
   amountDuePercentNow: number;
 }
 
+export class PricingRequestError extends Error {}
+
 /**
- * The ONE place that assembles a PricingEngineInput from DB state + a user's
- * request. Tour page, calculator, checkout and invoice generation must all
- * go through this function (which then calls computePricing) so they agree.
+ * Assembles a PricingEngineInput from database state + a customer's choices,
+ * using the rates, tiers and coupon rules in effect on `asOf` (default: now).
+ * Use it through `quoteTrip` in lib/pricing.ts.
  */
-export async function buildPricingInput(req: CalculatorRequestInput): Promise<PricingEngineInput> {
-  const departure = await prisma.departure.findUniqueOrThrow({
+export async function buildPricingInput(req: CalculatorRequestInput, asOf: Date = new Date()): Promise<PricingEngineInput> {
+  const departure = await prisma.departure.findUnique({
     where: { id: req.departureId },
     include: { tour: true, cityPrices: true },
   });
+  if (!departure) throw new PricingRequestError("This departure doesn't exist.");
 
   const joiningAtDestination = req.departureCity === "JOIN_AT_DESTINATION";
   let departureCityPricePerPerson = departure.basePricePerPerson;
@@ -36,66 +42,68 @@ export async function buildPricingInput(req: CalculatorRequestInput): Promise<Pr
 
   if (!joiningAtDestination) {
     const cityPrice = departure.cityPrices.find((c) => c.city === req.departureCity);
-    if (cityPrice) {
-      departureCityPricePerPerson = cityPrice.pricePerPerson;
-      childWithBedPrice = cityPrice.childWithBedPrice ?? undefined;
-      childNoBedPrice = cityPrice.childNoBedPrice ?? undefined;
-      infantPrice = cityPrice.infantPrice ?? undefined;
-      singleSupplementPerRoom = cityPrice.singleSupplement;
-    }
+    if (!cityPrice) throw new PricingRequestError("This departure doesn't leave from that city.");
+    departureCityPricePerPerson = cityPrice.pricePerPerson;
+    childWithBedPrice = cityPrice.childWithBedPrice ?? undefined;
+    childNoBedPrice = cityPrice.childNoBedPrice ?? undefined;
+    infantPrice = cityPrice.infantPrice ?? undefined;
+    singleSupplementPerRoom = cityPrice.singleSupplement;
   }
 
   let joiningTravel: JoiningTravelSelection = { joiningAtDestination: false };
   if (joiningAtDestination && req.joiningMode) {
-    let estimatedFarePerPerson = req.joiningFareOverride;
-    if (estimatedFarePerPerson === undefined && req.joiningMode !== "OWN_ARRANGEMENT") {
-      // Pre-fill from a seeded fare table; home city unknown for join-at-destination,
-      // so we use a representative fare from Delhi as the editable default.
+    let estimatedFarePerPerson = 0;
+    if (req.joiningMode !== "OWN_ARRANGEMENT") {
+      // Home city is unknown when joining at the destination, so a
+      // representative fare from Delhi (fare table) is used as the estimate.
       const fareRow = await prisma.fareTableEntry.findFirst({ where: { fromCity: "DELHI", mode: req.joiningMode } });
       estimatedFarePerPerson = fareRow?.pricePerPerson ?? 0;
     }
     joiningTravel = { joiningAtDestination: true, mode: req.joiningMode as JoiningTravelSelection["mode"], estimatedFarePerPerson };
   }
 
-  const gstRatePercent = await getTaxRate("GST_RATE");
-  const tcsRatePercent = departure.tour.isInternational ? await getTaxRate("TCS_RATE_INTL") : await getTaxRate("TCS_RATE_DOMESTIC");
-  const emiMonthsOptions = await getEmiOptions();
-  const groupDiscountTiers = await getGroupDiscountTiers();
+  const [gstRatePercent, tcsRatePercent, emiMonthsOptions, groupDiscountTiers] = await Promise.all([
+    getTaxRate("GST_RATE", asOf),
+    getTaxRate(departure.tour.isInternational ? "TCS_RATE_INTL" : "TCS_RATE_DOMESTIC", asOf),
+    getEmiOptions(),
+    getGroupDiscountTiers(asOf),
+  ]);
 
   const spendKey = SPEND_PRESET_KEYS[req.spendPreset] ?? SPEND_PRESET_KEYS.COMFORT;
-  const perDayPerPerson = req.spendPerDayOverride ?? (await getPricingConfig(spendKey));
+  const perDayPerPerson = await getPricingConfig(spendKey, asOf);
 
-  const addOnsFull: AddOnSelections = {
+  const addOns: AddOnSelections = {
     travelInsurance: req.addOns.travelInsurance ?? false,
     visaFees: req.addOns.visaFees ?? false,
-    excursionIds: req.addOns.excursionIds ?? [],
-    excursionsTotal: req.addOns.excursionsTotal ?? 0,
-    roomUpgrade: req.addOns.roomUpgrade ?? false,
-    roomUpgradePricePerRoom: req.addOns.roomUpgradePricePerRoom ?? 0,
-    homeCityAirportTransfer: req.addOns.homeCityAirportTransfer ?? false,
+    excursionIds: [],
+    excursionsTotal: 0,
+    roomUpgrade: false,
+    roomUpgradePricePerRoom: 0,
+    homeCityAirportTransfer: false,
   };
-  if (addOnsFull.travelInsurance) {
-    const perDay = await getPricingConfig("INSURANCE_PER_PERSON_PER_DAY");
-    addOnsFull.excursionsTotal += 0; // insurance costed separately below via engine's estimate line
-  }
+  const insurancePerPersonPerDay = addOns.travelInsurance ? await getPricingConfig("INSURANCE_PER_PERSON_PER_DAY", asOf) : 0;
 
+  let coupon: CouponResult | undefined;
   let couponDiscountPercent: number | undefined;
   let couponDiscountFlat: number | undefined;
-  if (req.couponCode) {
-    const coupon = await getActiveCoupon(req.couponCode);
-    if (coupon) {
-      couponDiscountPercent = coupon.discountPercent ?? undefined;
-      couponDiscountFlat = coupon.discountFlat ?? undefined;
+  if (req.couponCode?.trim()) {
+    const decision = await getCouponDecision(req.couponCode, asOf, departure.startDate);
+    if (decision.applied) {
+      coupon = { code: decision.code, applied: true };
+      couponDiscountPercent = decision.discountPercent;
+      couponDiscountFlat = decision.discountFlat;
+    } else {
+      coupon = { code: decision.code, applied: false, reason: decision.reason };
     }
   }
 
   let foreignCurrency: PricingEngineInput["foreignCurrency"];
   if (departure.tour.isInternational) {
-    const rate = await getPricingConfig("FOREIGN_CURRENCY_RATE_USD");
+    const rate = await getPricingConfig("FOREIGN_CURRENCY_RATE_USD", asOf);
     if (rate > 0) foreignCurrency = { code: "USD", rateToInr: rate };
   }
 
-  const input: PricingEngineInput = {
+  return {
     tourId: departure.tourId,
     departureId: departure.id,
     isInternational: departure.tour.isInternational,
@@ -103,14 +111,17 @@ export async function buildPricingInput(req: CalculatorRequestInput): Promise<Pr
     tourPricePerPerson: departure.basePricePerPerson,
     departureCityLabel: DEPARTURE_CITY_LABELS[req.departureCity as DepartureCityCode] ?? req.departureCity,
     departureStartDate: departure.startDate.toISOString(),
+    asOf: asOf.toISOString(),
     childWithBedPrice,
     childNoBedPrice,
     infantPrice,
     singleSupplementPerRoom,
     travellers: req.travellers,
     joiningTravel,
-    addOns: addOnsFull,
+    addOns,
+    insurancePerPersonPerDay,
     personalSpending: { preset: req.spendPreset, perDayPerPerson, days: departure.tour.durationDays },
+    coupon,
     couponDiscountPercent,
     couponDiscountFlat,
     gstRatePercent,
@@ -120,6 +131,4 @@ export async function buildPricingInput(req: CalculatorRequestInput): Promise<Pr
     foreignCurrency,
     amountDuePercentNow: req.amountDuePercentNow,
   };
-
-  return input;
 }
