@@ -108,17 +108,15 @@ export default function WelcomeHero() {
               as="h1"
               className="font-display mt-3 max-w-3xl text-[2.6rem] font-semibold leading-[1.05] tracking-tight drop-shadow-sm md:text-7xl"
               lines={[
-                "Your next trip,",
-                <>
-                  planned with <Scribble><em className="italic">your people.</em></Scribble>
-                </>,
+                "Go somewhere,",
+                <Scribble key="together"><em className="italic">together.</em></Scribble>,
               ]}
             />
-            <p className="mt-5 max-w-xl text-base leading-relaxed text-white/90 md:text-lg">
-              Treks, tours and pilgrimages across India and beyond. Pick a trip, bring your people along, and see the
-              real price before anyone picks up the phone.
+            <HandNote tone="white" arrow="none" className="mt-3 -rotate-2">we&apos;ll handle the boring bits</HandNote>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-white/90 md:text-lg">
+              Treks, tours and pilgrimages across India and beyond. Pick a trip, bring your people, and see the whole
+              cost before anyone picks up the phone.
             </p>
-            <HandNote tone="white" arrow="none" className="mt-3 -rotate-2">no 200-message group chats, promise ✌</HandNote>
           </div>
 
           <div className="flex flex-wrap gap-3" data-intro="cta">
@@ -126,13 +124,13 @@ export default function WelcomeHero() {
               href="/tours"
               className="min-h-12 rounded-full bg-white px-6 py-3 text-sm font-semibold text-ink-soft press-feedback hover:bg-white/90"
             >
-              Explore tours
+              Find your trip
             </RollButton>
             <RollButton
               href="/my-socials"
               className="min-h-12 rounded-full border border-white/60 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur press-feedback hover:bg-white/20"
             >
-              Discover My Socials
+              Plan with your group
             </RollButton>
           </div>
 
