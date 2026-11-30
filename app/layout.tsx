@@ -23,11 +23,13 @@ import LenisProvider from "./components/motion/LenisProvider";
 
 // Body font. Only the Latin subset is preloaded; Devanagari glyphs still load
 // on demand (unicode-range) wherever Hindi text appears.
-const hind = Hind({ variable: "--font-hind", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
+// Not preloaded (swaps in with a size-matched fallback, so no layout shift):
+// preloading every font file put ~250 KB ahead of the main image on phones.
+const hind = Hind({ variable: "--font-hind", subsets: ["latin"], weight: ["400", "500", "600", "700"], preload: false });
 // Bold display font for headings (Phase 2 visual identity) — falls back to
 // Hind glyph-by-glyph for any Devanagari text, since Bricolage Grotesque has
 // no Hindi character set.
-const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], weight: ["600", "700", "800"] });
+const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], weight: ["600", "700", "800"], preload: false });
 // Warm, slightly soft serif for big headlines (and its italic for the odd
 // emphasised word), plus a handwritten face used sparingly for little
 // margin notes — together they make the pages feel written by people.
