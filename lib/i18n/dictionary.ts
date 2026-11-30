@@ -1,3 +1,8 @@
+// The Hindi switch stays hidden until Hindi covers whole pages (Phase 3,
+// next-intl). Today the dictionary only translates ~50 UI strings, so
+// switching gave a half-English, half-Hindi site.
+export const HINDI_ENABLED = false;
+
 export type Locale = "en" | "hi";
 
 // Keep this flat so Marathi/Gujarati can be added as new top-level keys later.

@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BRAND, telHref } from "@/lib/brand";
 import { useLocale } from "@/lib/i18n/LocaleContext";
+import { HINDI_ENABLED } from "@/lib/i18n/dictionary";
 import LoginModal from "../auth/LoginModal";
 import { OPEN_LOGIN_EVENT, safeNextPath } from "../auth/openLogin";
 import AuthLink from "../auth/AuthLink";
@@ -118,14 +119,16 @@ export default function Header() {
 
         <div className="flex items-center gap-3">
 
-          <button
-            type="button"
-            onClick={() => setLocale(locale === "en" ? "hi" : "en")}
-            className="min-h-11 rounded-md border border-border px-2 text-sm font-medium press-feedback"
-            aria-label="Switch language"
-          >
-            {locale === "en" ? "हिंदी" : "English"}
-          </button>
+          {HINDI_ENABLED && (
+            <button
+              type="button"
+              onClick={() => setLocale(locale === "en" ? "hi" : "en")}
+              className="min-h-11 rounded-md border border-border px-2 text-sm font-medium press-feedback"
+              aria-label="Switch language"
+            >
+              {locale === "en" ? "हिंदी" : "English"}
+            </button>
+          )}
 
           {BRAND.supportPhone && (
             <a href={telHref(BRAND.supportPhone)} className="hidden text-sm font-medium lg:inline">

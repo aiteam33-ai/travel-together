@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { Locale, t as translate } from "./dictionary";
+import { HINDI_ENABLED, Locale, t as translate } from "./dictionary";
 
 interface LocaleContextValue {
   locale: Locale;
@@ -21,12 +21,19 @@ export function LocaleProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem("locale") as Locale | null;
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of persisted preference on mount
-      if (saved === "en" || saved === "hi") setLocaleState(saved);
+      if (saved === "hi" && !HINDI_ENABLED) {
+        // Someone who picked Hindi earlier goes back to English while the
+        // switch is hidden — otherwise they'd be stuck with no way back.
+        localStorage.setItem("locale", "en");
+      } else if (saved === "en" || saved === "hi") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of persisted preference on mount
+        setLocaleState(saved);
+      }
     } catch {}
   }, []);
 
   function setLocale(l: Locale) {
+    if (l === "hi" && !HINDI_ENABLED) return;
     setLocaleState(l);
     try {
       localStorage.setItem("locale", l);
