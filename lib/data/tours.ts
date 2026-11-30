@@ -114,13 +114,15 @@ export async function listToursForListing(filters: {
   month?: number; // 1-12 — has at least one departure starting in this month
   season?: Season;
   sort?: string;
+  /** Departure city code; prices are shown for this city when set. */
+  city?: string;
 }) {
   const tours = await prisma.tour.findMany({
     where: {
       ...(filters.category ? { category: filters.category } : {}),
       ...(filters.region ? { region: filters.region } : {}),
-      ...(filters.country ? { country: { contains: filters.country } } : {}),
-      ...(filters.destination ? { title: { contains: filters.destination } } : {}),
+      ...(filters.country ? { country: { contains: filters.country, mode: "insensitive" as const } } : {}),
+      ...(filters.destination ? { title: { contains: filters.destination.trim(), mode: "insensitive" as const } } : {}),
       ...(filters.mealPlan ? { mealPlan: { contains: filters.mealPlan } } : {}),
       ...(filters.difficulty ? { difficulty: filters.difficulty } : {}),
       ...(filters.tag ? { tags: { contains: filters.tag } } : {}),
@@ -132,9 +134,15 @@ export async function listToursForListing(filters: {
 
   let result = tours.map((tour) => {
     const futureDepartures = tour.departures.filter((d) => d.startDate >= new Date());
-    const cheapest = futureDepartures.length
-      ? Math.min(...futureDepartures.flatMap((d) => d.cityPrices.map((c) => c.pricePerPerson)))
-      : null;
+    // Cheapest per-person price: for the chosen departure city when one is
+    // set ("Join at destination" = the land-only base price), otherwise the
+    // cheapest across all cities.
+    const prices = futureDepartures.flatMap((d) => {
+      if (filters.city === "JOIN_AT_DESTINATION") return [d.basePricePerPerson];
+      const cityPrices = filters.city ? d.cityPrices.filter((c) => c.city === filters.city) : d.cityPrices;
+      return cityPrices.map((c) => c.pricePerPerson);
+    });
+    const cheapest = prices.length ? Math.min(...prices) : null;
     return { tour, futureDepartures, cheapestPricePerPerson: cheapest };
   });
 

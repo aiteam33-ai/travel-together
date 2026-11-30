@@ -30,6 +30,8 @@ interface TourCardProps {
   /** When a tour has multiple upcoming low-seat departures, render them as
    * selectable date chips on one card instead of one card per departure. */
   departureOptions?: DepartureOption[];
+  /** Extra query for the tour link, e.g. "?city=PUNE". */
+  linkQuery?: string;
 }
 
 export default function TourCard({
@@ -43,15 +45,23 @@ export default function TourCard({
   nextDates,
   seatsLeft,
   departureOptions,
+  linkQuery = "",
 }: TourCardProps) {
   const { t } = useLocale();
   const bookFrom = cheapestPricePerPerson ? bookingAmount(cheapestPricePerPerson) : null;
   const [selectedDeparture, setSelectedDeparture] = useState(0);
   const activeSeatsLeft = departureOptions ? departureOptions[selectedDeparture]?.seatsLeft : seatsLeft;
 
+  // One link per card: the title. Its ::after stretches over the whole card,
+  // so the photo and "View details" are clickable too without being extra
+  // links; date chips and Compare sit above it (relative z-10).
+  const query = new URLSearchParams(linkQuery.replace(/^\?/, ""));
+  if (departureOptions) query.set("departureId", departureOptions[selectedDeparture].id);
+  const href = `/tours/${slug}${query.toString() ? `?${query.toString()}` : ""}`;
+
   return (
-    <article className="group card-hover flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-soft)] hover:border-accent/40">
-      <Link href={`/tours/${slug}`} className="relative block overflow-hidden">
+    <article className="group card-hover relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-soft)] hover:border-accent/40 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent-strong has-[a:focus-visible]:ring-offset-2">
+      <div className="relative overflow-hidden">
         <TiltImage className="relative overflow-hidden">
           <TourImage src={heroImage} alt={`${title}, ${durationDays}-day tour`} />
         </TiltImage>
@@ -60,21 +70,23 @@ export default function TourCard({
             <StickerBadge tone="danger">Only {activeSeatsLeft} left</StickerBadge>
           </div>
         )}
-      </Link>
+      </div>
       <div className="flex flex-1 flex-col gap-2 p-5">
         {/* Always two lines tall (clamped), so titles that wrap and titles
             that don't leave every card's price and button on the same line. */}
-        <Link
-          href={`/tours/${slug}`}
-          title={title}
-          className="font-display line-clamp-2 min-h-[2lh] text-xl font-semibold leading-snug transition-colors group-hover:text-accent"
-        >
-          {title}
-        </Link>
+        <h3 className="font-display line-clamp-2 min-h-[2lh] text-xl font-semibold leading-snug">
+          <Link
+            href={href}
+            title={title}
+            className="transition-colors after:absolute after:inset-0 after:content-[''] focus-visible:outline-none group-hover:text-accent"
+          >
+            {title}
+          </Link>
+        </h3>
         <p className="text-sm text-foreground-muted">{durationDays} days · {durationNights} nights</p>
 
         {departureOptions && departureOptions.length > 1 ? (
-          <div className="flex min-h-[4.25rem] flex-wrap content-start gap-1.5" role="radiogroup" aria-label="Departure date">
+          <div className="relative z-10 flex min-h-[4.25rem] flex-wrap content-start gap-1.5" role="radiogroup" aria-label="Departure date">
             {departureOptions.slice(0, 4).map((d, i) => (
               <button
                 key={d.id}
@@ -117,14 +129,16 @@ export default function TourCard({
             <p className="text-sm text-foreground-muted">{t("card.noDepartures")}</p>
           )}
         </div>
-        <Link
-          href={`/tours/${slug}${departureOptions ? `?departureId=${departureOptions[selectedDeparture].id}` : ""}`}
-          className="mt-2 flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-4 text-center text-sm font-semibold text-accent-strong press-feedback transition-colors group-hover:border-accent group-hover:bg-accent group-hover:text-white"
+        <span
+          aria-hidden="true"
+          className="mt-2 flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-4 text-center text-sm font-semibold text-accent-strong transition-colors group-hover:border-accent group-hover:bg-accent group-hover:text-white"
         >
           {t("card.viewDetails")}
-          <ArrowRight size={16} aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1" />
-        </Link>
-        <CompareCheckbox tourId={tourId} />
+          <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" />
+        </span>
+        <div className="relative z-10">
+          <CompareCheckbox tourId={tourId} />
+        </div>
       </div>
     </article>
   );

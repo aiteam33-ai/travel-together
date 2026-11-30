@@ -318,3 +318,33 @@ main, h1, h2, h3, p, button, a, input, select, textarea {
   .scribble-path { animation: none; stroke-dashoffset: 0; }
   .tilt-l:hover, .tilt-r:hover { transform: none; }
 }
+
+/* Two-handle range slider (components/listing/BudgetRange): the inputs are
+   stacked, so only the thumbs take pointer events. */
+.range-thumb::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--surface-raised);
+  border: 2px solid var(--accent);
+  box-shadow: var(--shadow-soft);
+  cursor: grab;
+}
+.range-thumb::-moz-range-thumb {
+  pointer-events: auto;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: var(--surface-raised);
+  border: 2px solid var(--accent);
+  box-shadow: var(--shadow-soft);
+  cursor: grab;
+}
+.range-thumb::-webkit-slider-runnable-track { background: transparent; }
+.range-thumb::-moz-range-track { background: transparent; }
+.range-thumb:focus-visible { outline: none; }
+.range-thumb:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--accent-strong); outline-offset: 2px; }
+.range-thumb:focus-visible::-moz-range-thumb { outline: 3px solid var(--accent-strong); outline-offset: 2px; }

@@ -1,26 +1,29 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
+import { SORT_LABELS } from "@/lib/listing/filters";
 
 export default function SortSelect() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const current = searchParams.get("sort") ?? "";
 
   function onChange(e: React.ChangeEvent<HTMLSelectElement>) {
     const params = new URLSearchParams(searchParams.toString());
     if (e.target.value) params.set("sort", e.target.value);
     else params.delete("sort");
-    router.push(`/tours?${params.toString()}`);
+    const q = params.toString();
+    router.push(q ? `/tours?${q}` : "/tours", { scroll: false });
   }
 
   return (
-    <label className="text-sm">
-      Sort by{" "}
-      <select defaultValue={searchParams.get("sort") ?? ""} onChange={onChange} className="rounded-md border border-border bg-background px-2 py-1.5">
+    <label className="flex items-center gap-2 text-sm font-medium">
+      Sort By
+      <select value={current} onChange={onChange} className="min-h-11 rounded-full border border-border bg-surface px-3">
         <option value="">Relevance</option>
-        <option value="price_asc">Price: Low to High</option>
-        <option value="price_desc">Price: High to Low</option>
-        <option value="duration">Duration</option>
+        {Object.entries(SORT_LABELS).map(([value, label]) => (
+          <option key={value} value={value}>{label}</option>
+        ))}
       </select>
     </label>
   );

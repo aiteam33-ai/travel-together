@@ -15,7 +15,7 @@ interface ResultItem {
   nextDates: string[];
 }
 
-export default function ResultsGrid({ results }: { results: ResultItem[] }) {
+export default function ResultsGrid({ results, cardQuery = "" }: { results: ResultItem[]; cardQuery?: string }) {
   const reduced = usePrefersReducedMotion();
 
   return (
@@ -38,6 +38,7 @@ export default function ResultsGrid({ results }: { results: ResultItem[] }) {
               durationNights={r.durationNights}
               cheapestPricePerPerson={r.cheapestPricePerPerson}
               nextDates={r.nextDates.map((d) => new Date(d))}
+              linkQuery={cardQuery}
             />
           </motion.div>
         ))}

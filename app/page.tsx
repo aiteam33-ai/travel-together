@@ -209,7 +209,7 @@ export default async function HomePage() {
             return (
               <Link
                 key={tag}
-                href={`/tours?tag=${tag}`}
+                href={tag === "TREK" ? "/tours?category=TREK" : `/tours?tag=${tag}`}
                 className="group relative block aspect-[3/4] overflow-hidden rounded-2xl bg-ink-soft press-feedback"
               >
                 {photo && (
