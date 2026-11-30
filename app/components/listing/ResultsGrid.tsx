@@ -25,7 +25,9 @@ export default function ResultsGrid({ results, cardQuery = "" }: { results: Resu
           <motion.div
             key={r.tourId}
             layout={!reduced}
-            initial={reduced ? false : { opacity: 0, y: 16 }}
+            // The first row is the page's main content: show it immediately so the
+            // largest image paints without waiting for JavaScript to fade it in.
+            initial={reduced || i < 3 ? false : { opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.25, delay: reduced ? 0 : Math.min(i, 8) * 0.04 }}
           >

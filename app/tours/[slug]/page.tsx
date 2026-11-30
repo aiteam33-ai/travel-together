@@ -114,6 +114,7 @@ export default async function TourDetailPage({ params }: { params: Promise<{ slu
             aspect="fill"
             containerClassName="col-span-2 h-80 overflow-hidden rounded-xl"
             imageClassName="object-cover"
+            sizes="(max-width: 768px) 66vw, 840px"
             priority
           />
           <div className="flex flex-col gap-2">

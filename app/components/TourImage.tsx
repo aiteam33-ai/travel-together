@@ -76,7 +76,9 @@ export default function TourImage({
         alt={alt}
         fill={fill}
         sizes={sizes}
-        priority={priority}
+        // Next 16: `priority` is deprecated; eager + high fetch priority is the
+        // recommended way to load the page's main (LCP) image first.
+        {...(priority ? { loading: "eager" as const, fetchPriority: "high" as const } : {})}
         placeholder="blur"
         blurDataURL={BLUR_DATA_URL}
         className={imageClassName}
