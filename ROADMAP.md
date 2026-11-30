@@ -110,8 +110,8 @@ Each chunk ends with `tsc` · lint · tests · `next build`, and the report form
 
 ### Phase 1 — Booking core
 - [ ] **1.1 Schema:** Booking status enum (HELD → PARTIALLY_PAID → PAID → CANCELLED → COMPLETED), `User.role`, `TourDay`, `TourImage`, `PriceRule` (effective dates), `CancellationSlab`, `Quote`, `Refund`, `Traveller`, `seatsHeld`, `pickupPoints` — migrate JSON fields with a data-preserving script
-- [ ] **1.2 Pricing:** expose `lib/pricing.ts` as the single entry point (wraps the existing engine) · add deposit/balance · price rules by date · more unit tests
-- [ ] **1.3 Razorpay checkout** (test mode) · 25% or full · server-recomputed totals
+- [x] **1.2 Pricing:** expose `lib/pricing.ts` as the single entry point (wraps the existing engine) · add deposit/balance · price rules by date · more unit tests
+- [x] **1.3 Razorpay checkout** (test mode) · 25% or full · server-recomputed totals
 - [ ] **1.4 Webhooks:** signature check · idempotent on payment id · confirmation only from webhook
 - [ ] **1.5 Seat holds:** `seatsHeld` + Inngest job releasing expired holds (B4)
 - [ ] **1.6 After payment:** GST invoice + voucher PDFs to Supabase Storage · Brevo email · WhatsApp template

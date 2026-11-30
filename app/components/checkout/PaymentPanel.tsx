@@ -6,6 +6,34 @@ import { formatDateIST, formatRupees } from "@/lib/pricing/format";
 import { bookingAmount } from "@/lib/pricing/constants";
 import SeatHoldBar from "./SeatHoldBar";
 
+interface RazorpaySuccess {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+interface RazorpayCheckout {
+  open(): void;
+  on(event: "payment.failed", cb: (r: { error?: { description?: string } }) => void): void;
+}
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayCheckout;
+  }
+}
+
+// Razorpay's Checkout script is loaded only when someone presses Pay.
+function loadRazorpayCheckout(): Promise<void> {
+  if (window.Razorpay) return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Couldn't load the payment window. Check your connection and try again."));
+    document.body.appendChild(script);
+  });
+}
+
 export default function PaymentPanel({
   bookingId,
   amountDue,
@@ -14,6 +42,7 @@ export default function PaymentPanel({
   holdExpiresAt,
   fullPaymentRequired = false,
   balanceDueDate = null,
+  razorpayEnabled = false,
 }: {
   bookingId: string;
   amountDue: number;
@@ -23,9 +52,11 @@ export default function PaymentPanel({
   /** Departure is inside the balance-due window: only the full amount can be paid. */
   fullPaymentRequired?: boolean;
   balanceDueDate?: string | null;
+  /** Razorpay keys are set: pay through Razorpay Checkout instead of the demo gateway. */
+  razorpayEnabled?: boolean;
 }) {
   const router = useRouter();
-  const [method, setMethod] = useState<"UPI" | "CARD" | "NETBANKING" | "EMI">("UPI");
+  const [method, setMethod] = useState<"UPI" | "CARD" | "NETBANKING">("UPI");
   const [payFull, setPayFull] = useState(false);
   const [simulate, setSimulate] = useState<"RANDOM" | "SUCCESS" | "FAILED" | "PENDING">("SUCCESS");
   const [paying, setPaying] = useState(false);
@@ -50,12 +81,62 @@ export default function PaymentPanel({
   const payingFull = payFull || fullPaymentRequired || bookingDue <= 0;
   const amountToPay = payingFull ? remainingDue : bookingDue;
 
-  async function pay() {
+  function paid() {
+    router.push(`/checkout/${bookingId}/confirmation`);
+    router.refresh();
+  }
+
+  async function payWithRazorpay() {
+    setResult(null);
+    setPaying(true);
+    try {
+      await loadRazorpayCheckout();
+      const res = await fetch(`/api/bookings/${bookingId}/razorpay/order`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ choice: payingFull ? "FULL" : "BOOKING" }),
+      });
+      const order = await res.json();
+      if (!res.ok) throw new Error(order.error ?? "Couldn't start the payment.");
+
+      const checkout = new window.Razorpay!({
+        key: order.keyId,
+        order_id: order.orderId,
+        amount: order.amount,
+        currency: order.currency,
+        name: "Parikrama Holidays",
+        description: order.description,
+        prefill: order.prefill,
+        theme: { color: "#5b21b6" },
+        modal: { ondismiss: () => setPaying(false) },
+        handler: async (r: RazorpaySuccess) => {
+          const v = await fetch(`/api/bookings/${bookingId}/razorpay/verify`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(r),
+          });
+          const data = await v.json();
+          setPaying(false);
+          if (v.ok) paid();
+          else setResult(data.error ?? "We couldn't confirm the payment.");
+        },
+      });
+      checkout.on("payment.failed", (r: { error?: { description?: string } }) => {
+        setResult(r.error?.description ? `Payment failed: ${r.error.description}` : "Payment failed. Please try again.");
+      });
+      checkout.open();
+    } catch (e) {
+      setPaying(false);
+      setResult(e instanceof Error ? e.message : "Couldn't start the payment.");
+    }
+  }
+
+  async function payDemo() {
     setPaying(true);
     const res = await fetch(`/api/bookings/${bookingId}/pay`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ method, amount: amountToPay, simulate }),
+      body: JSON.stringify({ method, choice: payingFull ? "FULL" : "BOOKING", simulate }),
     });
     const data = await res.json();
     setPaying(false);
@@ -63,11 +144,8 @@ export default function PaymentPanel({
       setResult(data.error ?? "Payment failed.");
       return;
     }
-    setResult(data.result);
-    if (data.result === "SUCCESS") {
-      router.push(`/checkout/${bookingId}/confirmation`);
-      router.refresh();
-    }
+    if (data.result === "SUCCESS") paid();
+    else setResult(data.result);
   }
 
   return (
@@ -121,9 +199,18 @@ export default function PaymentPanel({
         </fieldset>
       ) : null}
 
+      {razorpayEnabled ? (
+        <p className="text-sm text-foreground-muted">
+          You&apos;ll pay securely through Razorpay — UPI, cards and net banking. We never see your card or bank details.
+        </p>
+      ) : (
+      <>
+        <p className="rounded-md bg-marigold-soft p-3 text-sm">
+          <strong>Demo mode:</strong> online payments aren&apos;t switched on yet, so no real money is taken.
+        </p>
       <fieldset className="space-y-1 text-sm">
         <legend className="font-medium">Payment method</legend>
-        {(["UPI", "CARD", "NETBANKING", "EMI"] as const).map((m) => (
+        {(["UPI", "CARD", "NETBANKING"] as const).map((m) => (
           <label key={m} className="flex items-center gap-2">
             <input type="radio" name="method" checked={method === m} onChange={() => setMethod(m)} />
             {m}
@@ -140,10 +227,12 @@ export default function PaymentPanel({
           <option value="RANDOM">Random</option>
         </select>
       </label>
+      </>
+      )}
 
       <button
         type="button"
-        onClick={pay}
+        onClick={razorpayEnabled ? payWithRazorpay : payDemo}
         disabled={paying || expired}
         className="w-full rounded-md bg-accent py-2.5 font-semibold text-white hover:bg-accent-strong disabled:opacity-60"
       >

@@ -3,16 +3,21 @@ import { z } from "zod";
 import { getCurrentUser } from "@/lib/auth/session";
 import { prisma } from "@/lib/db/client";
 import { simulatePayment } from "@/lib/mocks/payment-gateway";
-import { sendMessage } from "@/lib/mocks/outbox";
-import { logEvent } from "@/lib/groups/access";
+import { paymentAmountFor } from "@/lib/payments/amount";
+import { razorpayConfigured } from "@/lib/payments/razorpay";
+import { recordSuccessfulPayment } from "@/lib/payments/record";
 
+// DEMO gateway, used only while Razorpay keys aren't set. Once
+// RAZORPAY_KEY_ID/RAZORPAY_KEY_SECRET exist, this route refuses every call
+// and checkout goes through /api/bookings/[id]/razorpay/*.
 const schema = z.object({
-  method: z.enum(["UPI", "CARD", "NETBANKING", "EMI"]),
-  amount: z.number().int().positive(),
+  method: z.enum(["UPI", "CARD", "NETBANKING"]),
+  choice: z.enum(["BOOKING", "FULL"]),
   simulate: z.enum(["SUCCESS", "FAILED", "PENDING", "RANDOM"]).default("RANDOM"),
 });
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  if (razorpayConfigured()) return NextResponse.json({ error: "Demo payments are switched off." }, { status: 403 });
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Login required" }, { status: 401 });
   const { id } = await params;
@@ -22,47 +27,18 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "Your seat hold has expired. Please start the booking again." }, { status: 410 });
   }
 
-  const parsed = schema.safeParse(await req.json());
+  const parsed = schema.safeParse(await req.json().catch(() => ({})));
   if (!parsed.success) return NextResponse.json({ error: "Invalid payment request." }, { status: 400 });
 
-  // Server-side check of the payment schedule: never trust the amount alone.
-  const remaining = booking.amountDue - booking.amountPaid;
-  if (parsed.data.amount > remaining) {
-    return NextResponse.json({ error: "That's more than the amount left to pay." }, { status: 400 });
-  }
-  const snapshot = JSON.parse(booking.pricingSnapshotJson) as { output?: { paymentSchedule?: { fullPaymentRequired?: boolean; bookingAmount?: number } } };
-  const schedule = snapshot.output?.paymentSchedule;
-  if (schedule?.fullPaymentRequired && parsed.data.amount < remaining) {
-    return NextResponse.json({ error: "This departure is close, so the full amount is due now." }, { status: 400 });
-  }
-  if (schedule && !schedule.fullPaymentRequired && booking.amountPaid === 0 && parsed.data.amount < (schedule.bookingAmount ?? 0)) {
-    return NextResponse.json({ error: "The first payment must cover at least the booking amount." }, { status: 400 });
-  }
+  // The amount comes from the booking, never from the browser.
+  const due = paymentAmountFor(booking, parsed.data.choice);
+  if (!due.ok) return NextResponse.json({ error: due.error }, { status: 400 });
 
   const result = simulatePayment(parsed.data.method, parsed.data.simulate);
-
-  await prisma.payment.create({
-    data: { bookingId: booking.id, amount: parsed.data.amount, method: parsed.data.method, status: result },
+  const row = await prisma.payment.create({
+    data: { bookingId: booking.id, amount: due.amount, method: parsed.data.method, status: result === "SUCCESS" ? "CREATED" : result },
   });
-
-  if (result === "SUCCESS") {
-    const newAmountPaid = booking.amountPaid + parsed.data.amount;
-    const fullyPaid = newAmountPaid >= booking.amountDue;
-    await prisma.booking.update({
-      where: { id: booking.id },
-      data: {
-        amountPaid: newAmountPaid,
-        status: fullyPaid ? "PAID" : "PARTIALLY_PAID",
-        holdExpiresAt: null,
-      },
-    });
-    const contact = user.email ?? user.phone ?? "unknown";
-    await sendMessage("EMAIL", contact, `Your booking ${booking.bookingRef} is confirmed. Amount paid: ₹${(parsed.data.amount / 100).toLocaleString("en-IN")}.`, "Booking confirmed — Parikrama Holidays");
-    if (user.phone) {
-      await sendMessage("WHATSAPP", user.phone, `Your booking ${booking.bookingRef} is confirmed!`);
-    }
-    await logEvent("BOOKING_CONFIRMED", user.id, { bookingId: booking.id, groupId: booking.groupId });
-  }
+  if (result === "SUCCESS") await recordSuccessfulPayment(row.id, null, parsed.data.method);
 
   return NextResponse.json({ ok: true, result });
 }

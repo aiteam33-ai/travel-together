@@ -5,6 +5,7 @@ import PaymentPanel from "@/app/components/checkout/PaymentPanel";
 import PriceBreakdown from "@/app/components/pricing/PriceBreakdown";
 import CheckoutStepper from "@/app/components/checkout/CheckoutStepper";
 import { formatDateIST } from "@/lib/pricing/format";
+import { razorpayConfigured } from "@/lib/payments/razorpay";
 
 export default async function CheckoutReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -59,6 +60,7 @@ export default async function CheckoutReviewPage({ params }: { params: Promise<{
           holdExpiresAt={booking.holdExpiresAt?.toISOString() ?? null}
           fullPaymentRequired={!!output.paymentSchedule?.fullPaymentRequired}
           balanceDueDate={output.paymentSchedule?.balanceDueDate ?? null}
+          razorpayEnabled={razorpayConfigured()}
         />
       </aside>
     </div>
