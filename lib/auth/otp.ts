@@ -1,3 +1,4 @@
+import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { prisma } from "../db/client";
 import { emailConfigured, isProduction, sendEmail, sendOtpSms, smsConfigured } from "../messaging/providers";
 
@@ -5,8 +6,18 @@ const OTP_TTL_MINUTES = 5;
 const MAX_ATTEMPTS = 5;
 const REQUEST_RATE_LIMIT_PER_HOUR = 5;
 
+// Cryptographically random 6-digit code. Only its SHA-256 hash is stored,
+// so a database leak doesn't reveal live codes.
 function generateCode() {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  return randomInt(100000, 1000000).toString();
+}
+function hashCode(identifier: string, code: string) {
+  return createHash("sha256").update(`${identifier}:${code}`).digest("hex");
+}
+function sameHash(a: string, b: string) {
+  const x = Buffer.from(a);
+  const y = Buffer.from(b);
+  return x.length === y.length && timingSafeEqual(x, y);
 }
 
 // Unauthenticated endpoint (no userId yet to key off), so this limits by the
@@ -49,7 +60,7 @@ export async function requestOtp(
   }
   const code = generateCode();
   const expiresAt = new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000);
-  const record = await prisma.otpCode.create({ data: { identifier, code, expiresAt } });
+  const record = await prisma.otpCode.create({ data: { identifier, code: hashCode(identifier, code), expiresAt } });
 
   if (!configured) {
     console.log(`[OTP dev] code for ${identifier}: ${code} (valid ${OTP_TTL_MINUTES} min)`);
@@ -84,7 +95,7 @@ export async function verifyOtp(identifier: string, code: string): Promise<{ ok:
   if (latest.expiresAt < new Date()) return { ok: false, reason: "OTP expired, please resend." };
   if (latest.attempts >= MAX_ATTEMPTS) return { ok: false, reason: "Too many attempts. Please request a new OTP." };
 
-  if (latest.code !== code) {
+  if (!sameHash(latest.code, hashCode(identifier, code))) {
     await prisma.otpCode.update({ where: { id: latest.id }, data: { attempts: { increment: 1 } } });
     const remaining = MAX_ATTEMPTS - (latest.attempts + 1);
     if (remaining <= 0) return { ok: false, reason: "Too many attempts. Please request a new OTP." };

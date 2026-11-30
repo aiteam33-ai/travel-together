@@ -41,6 +41,9 @@ model User {
   name                   String?
   phone                  String?            @unique
   email                  String?            @unique
+  /// scrypt hash of the password (never the password itself); null for
+  /// accounts that sign in with one-time codes or as guests.
+  passwordHash           String?
   createdAt              DateTime           @default(now())
   /// Deprecated: kept in sync with `role` until it's dropped. Read `role`.
   isAdmin                Boolean            @default(false)
@@ -70,6 +73,16 @@ model Session {
   createdAt DateTime @default(now())
   expiresAt DateTime
   user      User     @relation(fields: [userId], references: [id])
+}
+
+/// Password sign-in attempts, for rate limiting (per email and per IP).
+model LoginAttempt {
+  id        String   @id @default(cuid())
+  key       String // "email:<address>" or "ip:<address>"
+  success   Boolean
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
 }
 
 model OtpCode {

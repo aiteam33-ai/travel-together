@@ -124,9 +124,40 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
     }
   }
 
-  const [guestMode, setGuestMode] = useState(false);
+  // How to sign in: email + password (default, always available), a one-time
+  // code (only when SMS/email delivery is configured), or as a guest.
+  const [method, setMethod] = useState<"password" | "otp" | "guest">("password");
+  const [pwMode, setPwMode] = useState<"login" | "signup">("login");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const noChannels = !!channels && !channels.sms && !channels.email;
+
+  async function submitPassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    setError(null);
+    setBusy(true);
+    try {
+      const res = await fetch(pwMode === "login" ? "/api/auth/login" : "/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(pwMode === "login" ? { email: identifier, password } : { name, email: identifier, password }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setError(data?.error ?? "Something went wrong. Please try again.");
+        return;
+      }
+      setPassword("");
+      await refresh();
+      syncAfterLogin();
+      onClose();
+      onSuccess?.();
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function continueAsGuest() {
     if (busy) return;
@@ -182,7 +213,9 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 id="login-title" className="font-heading text-lg font-bold">
-            {step === "identifier" && (guestMode || noChannels ? "Let's get you started" : "Log in or sign up")}
+            {step === "identifier" && method === "password" && (pwMode === "login" ? "Welcome back" : "Create your account")}
+            {step === "identifier" && method === "guest" && "Let's get you started"}
+            {step === "identifier" && method === "otp" && "Log in with a one-time code"}
             {step === "otp" && "Enter the OTP"}
             {step === "name" && "Welcome! What's your name?"}
           </h2>
@@ -197,7 +230,112 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
           </p>
         )}
 
-        {step === "identifier" && channels && (guestMode || noChannels) && (
+        {step === "identifier" && method === "password" && (
+          <form onSubmit={submitPassword} className="space-y-3" noValidate>
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-background p-1 text-sm font-semibold" role="tablist" aria-label="Log in or sign up">
+              {(["login", "signup"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  role="tab"
+                  aria-selected={pwMode === m}
+                  onClick={() => {
+                    setPwMode(m);
+                    setError(null);
+                  }}
+                  className={`min-h-10 rounded-full ${pwMode === m ? "bg-accent text-white shadow-sm" : "text-foreground-muted"}`}
+                >
+                  {m === "login" ? "Log in" : "Sign up"}
+                </button>
+              ))}
+            </div>
+            {pwMode === "signup" && (
+              <label className="block text-sm font-medium">
+                Your name
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="name"
+                  placeholder="e.g. Priya Sharma"
+                  className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2"
+                />
+              </label>
+            )}
+            <label className="block text-sm font-medium">
+              Email address
+              <input
+                type="email"
+                value={identifier}
+                onChange={(e) => setIdentifier(e.target.value)}
+                autoComplete="email"
+                placeholder="you@email.com"
+                className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2"
+              />
+            </label>
+            <label className="block text-sm font-medium">
+              Password
+              <span className="relative mt-1 block">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={pwMode === "login" ? "current-password" : "new-password"}
+                  className="w-full rounded-md border border-border bg-background py-2 pl-3 pr-16"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-1 top-1/2 min-h-9 -translate-y-1/2 rounded-full px-3 text-xs font-semibold text-accent"
+                >
+                  {showPassword ? "Hide" : "Show"}
+                </button>
+              </span>
+            </label>
+            {pwMode === "signup" && (
+              <p className="text-xs text-foreground-muted">At least 8 characters, with a letter and a number.</p>
+            )}
+            <button
+              type="submit"
+              disabled={busy}
+              className="w-full rounded-md bg-accent py-2.5 font-semibold text-white hover:bg-accent-strong disabled:opacity-60"
+            >
+              {busy ? "One moment…" : pwMode === "login" ? "Log in" : "Create account"}
+            </button>
+            <div className="flex items-center gap-3 text-xs text-foreground-muted">
+              <span className="h-px flex-1 bg-border" />
+              or
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            <div className="flex flex-col gap-2">
+              {channels && !noChannels && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMethod("otp");
+                    setIdentifier("");
+                    setError(null);
+                  }}
+                  className="w-full rounded-md border border-border py-2 text-sm font-semibold hover:border-accent hover:text-accent"
+                >
+                  Use a one-time code instead
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setMethod("guest");
+                  setError(null);
+                }}
+                className="w-full rounded-md border border-border py-2 text-sm font-semibold hover:border-accent hover:text-accent"
+              >
+                Continue as guest
+              </button>
+            </div>
+          </form>
+        )}
+
+        {step === "identifier" && method === "guest" && (
           <div className="space-y-3">
             <p className="text-sm text-foreground-muted">
               Just tell us your name and you&apos;re in — plan with My Socials, save trips and manage bookings.
@@ -227,15 +365,13 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
             <p className="text-xs text-foreground-muted">
               Your account stays signed in on this device. Logging out ends it.
             </p>
-            {!noChannels && (
-              <button type="button" onClick={() => setGuestMode(false)} className="text-sm underline">
-                Use mobile or email instead
-              </button>
-            )}
+            <button type="button" onClick={() => setMethod("password")} className="text-sm underline">
+              Log in with email and password instead
+            </button>
           </div>
         )}
 
-        {step === "identifier" && channels && !guestMode && !noChannels && (
+        {step === "identifier" && method === "otp" && channels && !noChannels && (
           <div className="space-y-3">
             {channels.sms && channels.email && (
               <div className="flex gap-2 text-sm">
@@ -275,10 +411,13 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
             </div>
             <button
               type="button"
-              onClick={() => setGuestMode(true)}
+              onClick={() => {
+                setMethod("password");
+                setIdentifier("");
+              }}
               className="w-full rounded-md border border-border py-2 text-sm font-semibold hover:border-accent hover:text-accent"
             >
-              Continue as guest
+              Use email and password instead
             </button>
           </div>
         )}
