@@ -133,4 +133,46 @@ describe("computePricing", () => {
       expect(sixthTravellerNetCost).toBeLessThan(2500000 * 1.05); // less than one undiscounted adult + GST
     });
   });
+
+  describe("travel from the departure city", () => {
+    it("splits the city price into tour price and travel lines", () => {
+      const out = computePricing(baseInput({ tourPricePerPerson: 2000000, departureCityLabel: "Pune" }));
+      const tour = out.paidToUs.find((l) => l.label.startsWith("Tour price"));
+      const travel = out.paidToUs.find((l) => l.label.startsWith("Travel from Pune"));
+      expect(tour?.amount).toBe(4000000); // 2 × ₹20,000
+      expect(travel?.amount).toBe(1000000); // 2 × ₹5,000
+      expect(out.paidToUsSubtotal).toBe(5000000); // same total as before the split
+    });
+
+    it("shows a single tour-price line when joining at destination", () => {
+      const out = computePricing(baseInput({ tourPricePerPerson: 2500000 }));
+      expect(out.paidToUs.filter((l) => l.label.startsWith("Travel from"))).toHaveLength(0);
+      expect(out.paidToUs[0].label).toBe("Tour price (2 adults)");
+    });
+  });
+
+  describe("payment schedule", () => {
+    it("takes 25% now and the balance 30 days before departure", () => {
+      const out = computePricing(baseInput({ departureStartDate: "2027-03-01T00:00:00.000Z", asOf: "2026-12-01T00:00:00.000Z" }));
+      expect(out.paymentSchedule!.fullPaymentRequired).toBe(false);
+      expect(out.paymentSchedule!.bookingAmount).toBe(1312500); // 25% of ₹52,500
+      expect(out.paymentSchedule!.balance).toBe(3937500);
+      expect(out.paymentSchedule!.balanceDueDate).toBe("2027-01-30T00:00:00.000Z");
+      expect(out.dueLaterDate).toBe("2027-01-30T00:00:00.000Z");
+    });
+
+    it("requires the full amount when departure is within 30 days", () => {
+      const out = computePricing(baseInput({ departureStartDate: "2026-12-20T00:00:00.000Z", asOf: "2026-12-01T00:00:00.000Z" }));
+      expect(out.paymentSchedule!.fullPaymentRequired).toBe(true);
+      expect(out.paymentSchedule!.bookingAmount).toBe(out.grandTotal);
+      expect(out.paymentSchedule!.balance).toBe(0);
+      expect(out.paymentSchedule!.balanceDueDate).toBeNull();
+      expect(out.amountDueNow).toBe(out.grandTotal);
+    });
+
+    it("booking amount plus balance always equals the grand total", () => {
+      const out = computePricing(baseInput({ travellers: { adults: 3, childrenWithBed: 1, childrenWithoutBed: 1, infants: 1, rooms: 2, singleOccupancyRooms: 0 }, departureStartDate: "2027-06-01T00:00:00.000Z", asOf: "2026-12-01T00:00:00.000Z" }));
+      expect(out.paymentSchedule!.bookingAmount + out.paymentSchedule!.balance).toBe(out.grandTotal);
+    });
+  });
 });

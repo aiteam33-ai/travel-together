@@ -2,6 +2,11 @@
 // Used by checkout, the calculator and the "Book from" line on tour cards.
 export const BOOKING_AMOUNT_PERCENT = 25;
 
+// The balance is due this many days before departure. Booking inside this
+// window means paying the full amount upfront.
+// TODO(owner): confirm 30 days matches your actual payment terms.
+export const BALANCE_DUE_DAYS_BEFORE_DEPARTURE = 30;
+
 /** Booking amount (paise) for a total (paise), rounded to the nearest paisa. */
 export function bookingAmount(totalPaise: number): number {
   return Math.round((totalPaise * BOOKING_AMOUNT_PERCENT) / 100);

@@ -72,6 +72,7 @@ export async function POST(req: NextRequest) {
         addOnsJson: JSON.stringify(body.addOns),
         pricingSnapshotJson: JSON.stringify({ input, output }),
         amountDue: output.grandTotal,
+        balanceDueDate: output.paymentSchedule?.balanceDueDate ? new Date(output.paymentSchedule.balanceDueDate) : null,
         holdExpiresAt,
         groupId: body.groupId,
       },

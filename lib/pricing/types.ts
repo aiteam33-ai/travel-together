@@ -53,6 +53,15 @@ export interface PricingEngineInput {
   departureId: string;
   isInternational: boolean;
   departureCityPricePerPerson: number; // paise, from DepartureCityPrice, or basePricePerPerson if joining at destination
+  /** Land-only tour price per adult (paise). When set and lower than the city
+   * price, the difference is shown as its own "Travel from <city>" line. */
+  tourPricePerPerson?: number;
+  /** Display name of the departure city, e.g. "Mumbai". */
+  departureCityLabel?: string;
+  /** ISO start date of the departure — drives the payment schedule. */
+  departureStartDate?: string;
+  /** "Today" for the payment schedule (ISO); defaults to now. For tests. */
+  asOf?: string;
   childWithBedPrice?: number;
   childNoBedPrice?: number;
   infantPrice?: number;
@@ -98,7 +107,15 @@ export interface PricingEngineOutput {
   costPerDay: number;
   amountDueNow: number;
   amountDueLater: number;
-  dueLaterDate?: string; // ISO date, informational
+  dueLaterDate?: string; // ISO date the balance is due, when there is a balance
+  /** Booking amount vs balance and when the balance is due. */
+  paymentSchedule?: {
+    bookingAmount: number; // paise, payable now
+    balance: number; // paise, payable by balanceDueDate
+    balanceDueDate: string | null; // ISO date; null when the full amount is due now
+    fullPaymentRequired: boolean; // departure is inside the balance-due window
+    bookingPercent: number;
+  };
   emiOptions: EmiOption[];
   foreignCurrencyEquivalent?: { code: string; amount: number }; // on grandTotal
   totalTravellers: number;

@@ -1,4 +1,5 @@
 import { prisma } from "../db/client";
+import { DEPARTURE_CITY_LABELS, type DepartureCityCode } from "./constants";
 import { getTaxRate, getPricingConfig, getEmiOptions, getActiveCoupon, getGroupDiscountTiers, SPEND_PRESET_KEYS } from "./config";
 import type { PricingEngineInput, TravellerCounts, AddOnSelections, JoiningTravelSelection, SpendPreset } from "./types";
 
@@ -99,6 +100,9 @@ export async function buildPricingInput(req: CalculatorRequestInput): Promise<Pr
     departureId: departure.id,
     isInternational: departure.tour.isInternational,
     departureCityPricePerPerson,
+    tourPricePerPerson: departure.basePricePerPerson,
+    departureCityLabel: DEPARTURE_CITY_LABELS[req.departureCity as DepartureCityCode] ?? req.departureCity,
+    departureStartDate: departure.startDate.toISOString(),
     childWithBedPrice,
     childNoBedPrice,
     infantPrice,

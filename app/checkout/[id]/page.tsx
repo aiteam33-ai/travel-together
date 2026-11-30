@@ -57,6 +57,8 @@ export default async function CheckoutReviewPage({ params }: { params: Promise<{
           amountPaid={booking.amountPaid}
           status={booking.status}
           holdExpiresAt={booking.holdExpiresAt?.toISOString() ?? null}
+          fullPaymentRequired={!!output.paymentSchedule?.fullPaymentRequired}
+          balanceDueDate={output.paymentSchedule?.balanceDueDate ?? null}
         />
       </aside>
     </div>

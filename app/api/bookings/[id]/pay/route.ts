@@ -25,6 +25,20 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid payment request." }, { status: 400 });
 
+  // Server-side check of the payment schedule: never trust the amount alone.
+  const remaining = booking.amountDue - booking.amountPaid;
+  if (parsed.data.amount > remaining) {
+    return NextResponse.json({ error: "That's more than the amount left to pay." }, { status: 400 });
+  }
+  const snapshot = JSON.parse(booking.pricingSnapshotJson) as { output?: { paymentSchedule?: { fullPaymentRequired?: boolean; bookingAmount?: number } } };
+  const schedule = snapshot.output?.paymentSchedule;
+  if (schedule?.fullPaymentRequired && parsed.data.amount < remaining) {
+    return NextResponse.json({ error: "This departure is close, so the full amount is due now." }, { status: 400 });
+  }
+  if (schedule && !schedule.fullPaymentRequired && booking.amountPaid === 0 && parsed.data.amount < (schedule.bookingAmount ?? 0)) {
+    return NextResponse.json({ error: "The first payment must cover at least the booking amount." }, { status: 400 });
+  }
+
   const result = simulatePayment(parsed.data.method, parsed.data.simulate);
 
   await prisma.payment.create({

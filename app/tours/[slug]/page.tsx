@@ -208,7 +208,7 @@ export default async function TourDetailPage({ params, searchParams }: { params:
             <h2 id="full-calc-heading" className="font-heading text-xl font-bold">Full trip cost breakdown</h2>
             {futureDepartures.length > 0 ? (
               <div className="mt-4">
-                <TripCostCalculator tourId={tour.id} isInternational={tour.isInternational} departures={futureDepartures} />
+                <TripCostCalculator tourId={tour.id} tourTitle={tour.title} isInternational={tour.isInternational} departures={futureDepartures} />
               </div>
             ) : (
               <p className="mt-2 text-sm text-foreground-muted">No upcoming departures right now — please check back soon or enquire.</p>

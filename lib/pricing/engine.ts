@@ -1,3 +1,4 @@
+import { BALANCE_DUE_DAYS_BEFORE_DEPARTURE, BOOKING_AMOUNT_PERCENT } from "./constants";
 import type {
   PricingEngineInput,
   PricingEngineOutput,
@@ -19,8 +20,19 @@ export function computePricing(input: PricingEngineInput): PricingEngineOutput {
 
   const paidToUs: LineItem[] = [];
 
-  const adultsCost = t.adults * input.departureCityPricePerPerson;
-  paidToUs.push({ label: `Package cost (${t.adults} adult${t.adults === 1 ? "" : "s"})`, amount: adultsCost, isEstimate: false });
+  const adultsLabel = `${t.adults} adult${t.adults === 1 ? "" : "s"}`;
+  const tourPrice = input.tourPricePerPerson;
+  if (tourPrice !== undefined && tourPrice < input.departureCityPricePerPerson) {
+    // Show the travel from the departure city as its own line.
+    paidToUs.push({ label: `Tour price (${adultsLabel})`, amount: t.adults * tourPrice, isEstimate: false });
+    paidToUs.push({
+      label: `Travel from ${input.departureCityLabel ?? "your city"} (${adultsLabel})`,
+      amount: t.adults * (input.departureCityPricePerPerson - tourPrice),
+      isEstimate: false,
+    });
+  } else {
+    paidToUs.push({ label: `Tour price (${adultsLabel})`, amount: t.adults * input.departureCityPricePerPerson, isEstimate: false });
+  }
 
   if (t.childrenWithBed > 0) {
     const price = input.childWithBedPrice ?? input.departureCityPricePerPerson;
@@ -127,7 +139,28 @@ export function computePricing(input: PricingEngineInput): PricingEngineOutput {
   const grandTotal = paidToUsSubtotal + taxesSubtotal;
   const grandTotalWithOwnSpending = grandTotal + ownSpendingSubtotal;
 
-  const amountDueNow = round(grandTotal * (input.amountDuePercentNow / 100));
+  // Payment schedule: booking amount now, balance by N days before
+  // departure — or everything now if we're already inside that window.
+  let balanceDueDate: string | null = null;
+  let fullPaymentRequired = false;
+  if (input.departureStartDate) {
+    const due = new Date(input.departureStartDate);
+    due.setUTCDate(due.getUTCDate() - BALANCE_DUE_DAYS_BEFORE_DEPARTURE);
+    const asOf = input.asOf ? new Date(input.asOf) : new Date();
+    if (due.getTime() <= asOf.getTime()) fullPaymentRequired = true;
+    else balanceDueDate = due.toISOString();
+  }
+  const bookingNow = fullPaymentRequired ? grandTotal : round((grandTotal * BOOKING_AMOUNT_PERCENT) / 100);
+  const paymentSchedule = {
+    bookingAmount: bookingNow,
+    balance: grandTotal - bookingNow,
+    balanceDueDate: fullPaymentRequired ? null : balanceDueDate,
+    fullPaymentRequired,
+    bookingPercent: BOOKING_AMOUNT_PERCENT,
+  };
+
+  // "Pay now" choice (booking amount or full); forced to full inside the window.
+  const amountDueNow = fullPaymentRequired ? grandTotal : round(grandTotal * (input.amountDuePercentNow / 100));
   const amountDueLater = grandTotal - amountDueNow;
 
   const emiOptions: EmiOption[] = input.emiMonthsOptions.map(({ months, annualInterestRate }) => {
@@ -157,6 +190,8 @@ export function computePricing(input: PricingEngineInput): PricingEngineOutput {
     costPerDay: input.personalSpending.days > 0 ? round(grandTotal / input.personalSpending.days) : 0,
     amountDueNow,
     amountDueLater,
+    ...(amountDueLater > 0 && balanceDueDate ? { dueLaterDate: balanceDueDate } : {}),
+    paymentSchedule,
     emiOptions,
     totalTravellers,
     groupDiscount: {

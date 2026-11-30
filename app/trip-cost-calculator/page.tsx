@@ -2,7 +2,11 @@ import { prisma } from "@/lib/db/client";
 import TripCostCalculator from "@/app/components/pricing/TripCostCalculator";
 import TourPicker from "@/app/components/TourPicker";
 import AddToGroupButton from "@/app/components/socials/AddToGroupButton";
-import Link from "next/link";
+
+export const metadata = {
+  title: "Trip cost calculator | Parikrama",
+  description: "Work out the whole trip cost — travellers, departure city, taxes and add-ons — before you call anyone.",
+};
 
 export default async function TripCostCalculatorPage({
   searchParams,
@@ -10,14 +14,11 @@ export default async function TripCostCalculatorPage({
   searchParams: Promise<{ tourSlug?: string }>;
 }) {
   const sp = await searchParams;
-  // The picker's own list only ever needs slug+title; fetching every tour's
-  // full departures just to find one was wasted work, done twice over (once
-  // here, once more for this same list) — one lightweight query decides the
-  // slug, then a single findUnique loads the one tour actually needed.
+  // One light query for the picker, then one query for the chosen tour.
   const allTours = await prisma.tour.findMany({ select: { slug: true, title: true }, orderBy: { title: "asc" } });
-  const selectedSlug = sp.tourSlug ?? allTours[0]?.slug;
+  const selectedSlug = allTours.some((t) => t.slug === sp.tourSlug) ? sp.tourSlug! : allTours[0]?.slug;
   const selectedTour = selectedSlug
-    ? await prisma.tour.findUnique({ where: { slug: selectedSlug }, include: { departures: true } })
+    ? await prisma.tour.findUnique({ where: { slug: selectedSlug }, include: { departures: { orderBy: { startDate: "asc" } } } })
     : null;
 
   if (!selectedTour) {
@@ -30,34 +31,36 @@ export default async function TripCostCalculatorPage({
 
   return (
     <div>
-      <h1 className="font-display tracking-tight text-3xl font-bold">Trip Expense Calculator</h1>
-      <p className="mt-2 max-w-2xl text-foreground-muted">
-        See your whole trip cost — door to door — before you talk to anyone. Pick a tour below, and every figure
-        updates instantly as you change travellers, city and add-ons.
+      <p className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-accent">Trip cost calculator</p>
+      <h1 className="font-display mt-2 text-3xl font-semibold tracking-tight md:text-4xl">
+        The whole trip cost, <em className="italic text-accent">before</em> you call anyone
+      </h1>
+      <p className="mt-3 max-w-2xl text-foreground-muted">
+        Pick a tour, set who&apos;s going and where you&apos;re leaving from. Every figure updates as you go — taxes,
+        booking amount and when the balance is due.
       </p>
 
       <TourPicker tours={allTours} selectedSlug={selectedSlug!} />
 
       <div className="mt-6">
         {futureDepartures.length > 0 ? (
-          <TripCostCalculator tourId={selectedTour.id} isInternational={selectedTour.isInternational} departures={futureDepartures} />
+          // Keyed by tour so switching tours starts from fresh defaults.
+          <TripCostCalculator
+            key={selectedTour.id}
+            tourId={selectedTour.id}
+            tourSlug={selectedTour.slug}
+            tourTitle={selectedTour.title}
+            isInternational={selectedTour.isInternational}
+            departures={futureDepartures}
+          />
         ) : (
           <p className="text-sm text-foreground-muted">No upcoming departures for this tour.</p>
         )}
       </div>
 
-      <p className="mt-6 text-sm">
-        <Link href={`/tours/${selectedTour.slug}`} className="underline">View the full tour details →</Link>
-      </p>
-
-      <div className="mt-4 max-w-xs">
+      <div className="mt-6 max-w-xs">
         <AddToGroupButton tourId={selectedTour.id} label="Share with a group" />
       </div>
-
-      <p className="mt-8 rounded-md border border-border bg-surface p-3 text-xs text-foreground-muted">
-        GST and TCS rates, EMI interest, insurance pricing and spending presets are all set in admin with
-        effective-from dates, and feed this calculator, the tour page and checkout identically.
-      </p>
     </div>
   );
 }

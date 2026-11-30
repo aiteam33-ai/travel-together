@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BRAND, telHref } from "@/lib/brand";
 import { useLocale } from "@/lib/i18n/LocaleContext";
-import { DEPARTURE_CITIES, DEPARTURE_CITY_LABELS, DepartureCityCode } from "@/lib/pricing/constants";
 import LoginModal from "../auth/LoginModal";
 import { OPEN_LOGIN_EVENT, safeNextPath } from "../auth/openLogin";
 import AuthLink from "../auth/AuthLink";
@@ -57,7 +56,6 @@ export default function Header() {
     window.addEventListener(OPEN_LOGIN_EVENT, onOpen);
     return () => window.removeEventListener(OPEN_LOGIN_EVENT, onOpen);
   }, []);
-  const [city, setCity] = useState<DepartureCityCode>("MUMBAI");
   const [condensed, setCondensed] = useState(false);
   const [hidden, setHidden] = useState(false);
 
@@ -119,18 +117,6 @@ export default function Header() {
         <MegaMenu />
 
         <div className="flex items-center gap-3">
-          <label className="hidden items-center gap-1 text-sm lg:flex">
-            <span className="sr-only">{t("search.city")}</span>
-            <select
-              value={city}
-              onChange={(e) => setCity(e.target.value as DepartureCityCode)}
-              className="min-h-11 rounded-md border border-border bg-surface px-2 py-1.5 text-sm"
-            >
-              {DEPARTURE_CITIES.map((c) => (
-                <option key={c} value={c}>{DEPARTURE_CITY_LABELS[c]}</option>
-              ))}
-            </select>
-          </label>
 
           <button
             type="button"

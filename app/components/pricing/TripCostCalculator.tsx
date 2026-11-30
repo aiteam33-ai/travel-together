@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Minus, Plus, Bookmark, Download, MessageCircle, ArrowRight } from "lucide-react";
 import PriceBreakdown from "./PriceBreakdown";
 import GroupSavingBar from "./GroupSavingBar";
 import { DEPARTURE_CITIES, DEPARTURE_CITY_LABELS, TRAVEL_MODES, SPEND_PRESETS, BOOKING_AMOUNT_PERCENT } from "@/lib/pricing/constants";
-import { formatDateIST } from "@/lib/pricing/format";
+import { formatDateIST, formatRupees } from "@/lib/pricing/format";
 import type { PricingEngineOutput } from "@/lib/pricing/types";
 
 interface DepartureOption {
@@ -14,8 +16,18 @@ interface DepartureOption {
   seatsLeft: number;
 }
 
+const SPEND_LABELS: Record<string, string> = { BUDGET: "Budget", COMFORT: "Comfort", PREMIUM: "Premium" };
+const MODE_LABELS: Record<string, string> = { FLIGHT: "Flight", TRAIN: "Train", BUS: "Bus", OWN_ARRANGEMENT: "My own arrangement" };
+const num = (v: string | null, fallback: number) => (v !== null && !Number.isNaN(Number(v)) ? Number(v) : fallback);
+
+// Query keys this calculator owns; anything else in the URL (e.g. tourSlug
+// on /trip-cost-calculator) is left alone when it updates the link.
+const OWN_KEYS = ["departureId", "city", "adults", "cwb", "cnb", "infants", "rooms", "singleRooms", "mode", "insurance", "visa", "spend", "coupon", "dueNow"];
+
 export default function TripCostCalculator({
   tourId,
+  tourSlug,
+  tourTitle,
   isInternational,
   departures,
   compact = false,
@@ -24,6 +36,10 @@ export default function TripCostCalculator({
   defaultAdults,
 }: {
   tourId: string;
+  /** When set, shows "View full tour details" carrying the chosen departure and city. */
+  tourSlug?: string;
+  /** Used in the WhatsApp share text. */
+  tourTitle?: string;
   isInternational: boolean;
   departures: DepartureOption[];
   compact?: boolean;
@@ -34,20 +50,25 @@ export default function TripCostCalculator({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const [departureId, setDepartureId] = useState(searchParams.get("departureId") ?? departures[0]?.id ?? "");
-  const [city, setCity] = useState(searchParams.get("city") ?? "MUMBAI");
-  const [adults, setAdults] = useState(Number(searchParams.get("adults") ?? defaultAdults ?? 2));
-  const [childrenWithBed, setChildrenWithBed] = useState(Number(searchParams.get("cwb") ?? 0));
-  const [childrenWithoutBed, setChildrenWithoutBed] = useState(Number(searchParams.get("cnb") ?? 0));
-  const [infants, setInfants] = useState(Number(searchParams.get("infants") ?? 0));
-  const [rooms, setRooms] = useState(Number(searchParams.get("rooms") ?? 1));
-  const [singleRooms, setSingleRooms] = useState(Number(searchParams.get("singleRooms") ?? 0));
+  // A departureId in the URL only counts if it belongs to this tour.
+  const urlDeparture = searchParams.get("departureId");
+  const [departureId, setDepartureId] = useState(departures.some((d) => d.id === urlDeparture) ? urlDeparture! : departures[0]?.id ?? "");
+  const urlCity = searchParams.get("city");
+  const [city, setCity] = useState((DEPARTURE_CITIES as readonly string[]).includes(urlCity ?? "") ? urlCity! : "MUMBAI");
+  const [adults, setAdults] = useState(Math.max(1, num(searchParams.get("adults"), defaultAdults ?? 2)));
+  const [childrenWithBed, setChildrenWithBed] = useState(num(searchParams.get("cwb"), 0));
+  const [childrenWithoutBed, setChildrenWithoutBed] = useState(num(searchParams.get("cnb"), 0));
+  const [infants, setInfants] = useState(num(searchParams.get("infants"), 0));
+  const [rooms, setRooms] = useState(Math.max(1, num(searchParams.get("rooms"), 1)));
+  const [singleRooms, setSingleRooms] = useState(num(searchParams.get("singleRooms"), 0));
   const [joiningMode, setJoiningMode] = useState(searchParams.get("mode") ?? "FLIGHT");
   const [travelInsurance, setTravelInsurance] = useState(searchParams.get("insurance") === "1");
   const [visaFees, setVisaFees] = useState(searchParams.get("visa") === "1");
-  const [spendPreset, setSpendPreset] = useState<"BUDGET" | "COMFORT" | "PREMIUM">((searchParams.get("spend") as any) ?? "COMFORT");
+  const [spendPreset, setSpendPreset] = useState<"BUDGET" | "COMFORT" | "PREMIUM">(
+    (["BUDGET", "COMFORT", "PREMIUM"] as const).find((p) => p === searchParams.get("spend")) ?? "COMFORT",
+  );
   const [couponCode, setCouponCode] = useState(searchParams.get("coupon") ?? "");
-  const [amountDuePercentNow, setAmountDuePercentNow] = useState(Number(searchParams.get("dueNow") ?? 25));
+  const amountDuePercentNow = num(searchParams.get("dueNow"), BOOKING_AMOUNT_PERCENT) === 100 ? 100 : BOOKING_AMOUNT_PERCENT;
 
   const [output, setOutput] = useState<PricingEngineOutput | null>(null);
   const [loading, setLoading] = useState(false);
@@ -55,6 +76,17 @@ export default function TripCostCalculator({
   const [saveMsg, setSaveMsg] = useState<string | null>(null);
 
   const joiningAtDestination = city === "JOIN_AT_DESTINATION";
+  const travellers = { adults, childrenWithBed, childrenWithoutBed, infants, rooms, singleOccupancyRooms: Math.min(singleRooms, rooms) };
+  const requestBody = {
+    departureId,
+    departureCity: city,
+    travellers,
+    joiningMode: joiningAtDestination ? joiningMode : undefined,
+    addOns: { travelInsurance, visaFees },
+    spendPreset,
+    couponCode: couponCode || undefined,
+    amountDuePercentNow,
+  };
 
   useEffect(() => {
     if (!departureId) return;
@@ -63,24 +95,14 @@ export default function TripCostCalculator({
     setError(null);
     const controller = new AbortController();
 
-    // Debounced: without this, every keystroke/click (e.g. typing a coupon
-    // code) fired its own DB-backed request. 350ms lets a burst of changes
-    // (adults++, rooms++, typing) settle into a single request.
+    // Debounced so a burst of changes (adults++, typing a coupon) settles
+    // into a single request.
     const debounce = setTimeout(() => {
       fetch("/api/pricing/calculate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
-        body: JSON.stringify({
-          departureId,
-          departureCity: city,
-          travellers: { adults, childrenWithBed, childrenWithoutBed, infants, rooms, singleOccupancyRooms: singleRooms },
-          joiningMode: joiningAtDestination ? joiningMode : undefined,
-          addOns: { travelInsurance, visaFees },
-          spendPreset,
-          couponCode: couponCode || undefined,
-          amountDuePercentNow,
-        }),
+        body: JSON.stringify(requestBody),
       })
         .then(async (res) => {
           const data = await res.json();
@@ -94,21 +116,24 @@ export default function TripCostCalculator({
         .finally(() => setLoading(false));
     }, 350);
 
-    const params = new URLSearchParams();
+    // Keep the link shareable: write our state into the URL, keeping any
+    // other query keys (tourSlug) intact.
+    const params = new URLSearchParams(window.location.search);
+    OWN_KEYS.forEach((k) => params.delete(k));
     params.set("departureId", departureId);
     params.set("city", city);
     params.set("adults", String(adults));
-    params.set("cwb", String(childrenWithBed));
-    params.set("cnb", String(childrenWithoutBed));
-    params.set("infants", String(infants));
+    if (childrenWithBed) params.set("cwb", String(childrenWithBed));
+    if (childrenWithoutBed) params.set("cnb", String(childrenWithoutBed));
+    if (infants) params.set("infants", String(infants));
     params.set("rooms", String(rooms));
-    params.set("singleRooms", String(singleRooms));
+    if (singleRooms) params.set("singleRooms", String(singleRooms));
     if (joiningAtDestination) params.set("mode", joiningMode);
     if (travelInsurance) params.set("insurance", "1");
     if (visaFees) params.set("visa", "1");
-    params.set("spend", spendPreset);
+    if (spendPreset !== "COMFORT") params.set("spend", spendPreset);
     if (couponCode) params.set("coupon", couponCode);
-    params.set("dueNow", String(amountDuePercentNow));
+    if (amountDuePercentNow === 100) params.set("dueNow", "100");
     router.replace(`?${params.toString()}`, { scroll: false });
 
     return () => {
@@ -116,20 +141,20 @@ export default function TripCostCalculator({
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [departureId, city, adults, childrenWithBed, childrenWithoutBed, infants, rooms, singleRooms, joiningMode, travelInsurance, visaFees, spendPreset, couponCode, amountDuePercentNow]);
+  }, [departureId, city, adults, childrenWithBed, childrenWithoutBed, infants, rooms, singleRooms, joiningMode, travelInsurance, visaFees, spendPreset, couponCode]);
 
-  async function saveCalculation() {
+  async function saveQuote() {
     const res = await fetch("/api/calculations", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ tourId, departureId, input: { city, adults, childrenWithBed, childrenWithoutBed, infants, rooms, singleRooms }, output }),
     });
     if (res.status === 401) {
-      setSaveMsg("Please log in to save this calculation.");
+      setSaveMsg("Log in to save this quote to your account.");
       return;
     }
     const data = await res.json();
-    setSaveMsg(data.ok ? "Saved to your account." : "Could not save.");
+    setSaveMsg(data.ok ? "Saved to your account under Saved calculations." : "Could not save. Please try again.");
   }
 
   async function saveToGroup() {
@@ -137,57 +162,50 @@ export default function TripCostCalculator({
     const res = await fetch(`/api/groups/${groupId}/estimate`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        departureId,
-        departureCity: city,
-        travellers: { adults, childrenWithBed, childrenWithoutBed, infants, rooms, singleOccupancyRooms: singleRooms },
-        joiningMode: joiningAtDestination ? joiningMode : undefined,
-        addOns: { travelInsurance, visaFees },
-        spendPreset,
-        couponCode: couponCode || undefined,
-        amountDuePercentNow,
-      }),
+      body: JSON.stringify(requestBody),
     });
     setSaveMsg(res.ok ? "Saved — everyone in the group sees this estimate now." : "Could not save to group.");
   }
 
   function shareOnWhatsApp() {
-    const url = typeof window !== "undefined" ? window.location.href : "";
-    window.open(`https://wa.me/?text=${encodeURIComponent(`Here's my trip cost calculation: ${url}`)}`, "_blank");
+    const lines = [
+      tourTitle ? `Trip: ${tourTitle}` : "My trip cost",
+      output ? `Total: ${formatRupees(output.grandTotal)} for ${output.totalTravellers} ${output.totalTravellers === 1 ? "traveller" : "travellers"} (taxes included)` : "",
+      output?.paymentSchedule && !output.paymentSchedule.fullPaymentRequired ? `Book with ${formatRupees(output.paymentSchedule.bookingAmount)} (${BOOKING_AMOUNT_PERCENT}%)` : "",
+      window.location.href,
+    ].filter(Boolean);
+    window.open(`https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`, "_blank", "noopener,noreferrer");
   }
 
   async function downloadPdf() {
     const res = await fetch("/api/pricing/calculate/pdf", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        tourId,
-        departureId,
-        departureCity: city,
-        travellers: { adults, childrenWithBed, childrenWithoutBed, infants, rooms, singleOccupancyRooms: singleRooms },
-        joiningMode: joiningAtDestination ? joiningMode : undefined,
-        addOns: { travelInsurance, visaFees },
-        spendPreset,
-        couponCode: couponCode || undefined,
-        amountDuePercentNow,
-      }),
+      body: JSON.stringify({ tourId, ...requestBody }),
     });
-    if (!res.ok) return;
+    if (!res.ok) {
+      setSaveMsg("Could not create the PDF. Please try again.");
+      return;
+    }
     const blob = await res.blob();
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `trip-cost-${tourId}.pdf`;
+    a.download = `trip-cost-${tourSlug ?? tourId}.pdf`;
     a.click();
     URL.revokeObjectURL(url);
   }
 
+  const tourHref = tourSlug ? `/tours/${tourSlug}?departureId=${encodeURIComponent(departureId)}&city=${encodeURIComponent(city)}` : null;
+  const selectClass = "mt-1 min-h-11 w-full rounded-lg border border-border bg-background px-3";
+  const actionClass = "inline-flex min-h-11 items-center gap-2 rounded-full border border-border px-4 text-sm font-semibold press-feedback hover:border-accent hover:text-accent";
+
   return (
     <div className={compact ? "space-y-4" : "grid grid-cols-1 gap-8 lg:grid-cols-2"}>
-      <div className="space-y-4 rounded-xl border border-border bg-surface p-4">
+      <div className="space-y-5 rounded-2xl border border-border bg-surface p-5">
         <label className="block text-sm font-medium">
-          Departure date
-          <select value={departureId} onChange={(e) => setDepartureId(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2">
+          Departure Date
+          <select value={departureId} onChange={(e) => setDepartureId(e.target.value)} className={selectClass}>
             {departures.map((d) => (
               <option key={d.id} value={d.id}>{formatDateIST(d.startDate)} ({d.seatsLeft} seats left)</option>
             ))}
@@ -195,8 +213,8 @@ export default function TripCostCalculator({
         </label>
 
         <label className="block text-sm font-medium">
-          Departure city
-          <select value={city} onChange={(e) => setCity(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2">
+          Departure City
+          <select value={city} onChange={(e) => setCity(e.target.value)} className={selectClass}>
             {DEPARTURE_CITIES.map((c) => (
               <option key={c} value={c}>{DEPARTURE_CITY_LABELS[c]}</option>
             ))}
@@ -205,75 +223,75 @@ export default function TripCostCalculator({
 
         {joiningAtDestination && (
           <label className="block text-sm font-medium">
-            How will you get there?
-            <select value={joiningMode} onChange={(e) => setJoiningMode(e.target.value)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2">
+            How Will You Get There?
+            <select value={joiningMode} onChange={(e) => setJoiningMode(e.target.value)} className={selectClass}>
               {TRAVEL_MODES.map((m) => (
-                <option key={m} value={m}>{m.replace(/_/g, " ")}</option>
+                <option key={m} value={m}>{MODE_LABELS[m] ?? m}</option>
               ))}
             </select>
           </label>
         )}
 
-        <div className="grid grid-cols-2 gap-3">
-          <NumberField label="Adults" value={adults} min={1} onChange={setAdults} />
-          <NumberField label="Children (with bed)" value={childrenWithBed} min={0} onChange={setChildrenWithBed} />
-          <NumberField label="Children (no bed)" value={childrenWithoutBed} min={0} onChange={setChildrenWithoutBed} />
-          <NumberField label="Infants" value={infants} min={0} onChange={setInfants} />
-          <NumberField label="Rooms" value={rooms} min={1} onChange={setRooms} />
-          <NumberField label="Single-occupancy rooms" value={singleRooms} min={0} onChange={setSingleRooms} />
-        </div>
+        <fieldset>
+          <legend className="mb-2 text-sm font-medium">Travellers & Rooms</legend>
+          <div className="divide-y divide-border rounded-xl border border-border">
+            <Stepper label="Adults" hint="12+ years" value={adults} min={1} max={30} onChange={setAdults} />
+            <Stepper label="Children With Bed" hint="5–11 years" value={childrenWithBed} min={0} max={20} onChange={setChildrenWithBed} />
+            <Stepper label="Children Without Bed" hint="5–11 years" value={childrenWithoutBed} min={0} max={20} onChange={setChildrenWithoutBed} />
+            <Stepper label="Infants" hint="Under 2" value={infants} min={0} max={10} onChange={setInfants} />
+            <Stepper label="Rooms" value={rooms} min={1} max={15} onChange={(v) => { setRooms(v); setSingleRooms((s) => Math.min(s, v)); }} />
+            <Stepper label="Single-Occupancy Rooms" hint="One person in a room" value={singleRooms} min={0} max={rooms} onChange={setSingleRooms} />
+          </div>
+        </fieldset>
 
-        <fieldset className="space-y-1 text-sm">
-          <legend className="font-medium">Add-ons</legend>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" checked={travelInsurance} onChange={(e) => setTravelInsurance(e.target.checked)} />
+        <fieldset className="space-y-2 text-sm">
+          <legend className="mb-1 font-medium">Add-Ons</legend>
+          <label className="flex min-h-11 items-center gap-3">
+            <input type="checkbox" checked={travelInsurance} onChange={(e) => setTravelInsurance(e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" />
             Travel insurance
           </label>
           {isInternational && (
-            <label className="flex items-center gap-2">
-              <input type="checkbox" checked={visaFees} onChange={(e) => setVisaFees(e.target.checked)} />
+            <label className="flex min-h-11 items-center gap-3">
+              <input type="checkbox" checked={visaFees} onChange={(e) => setVisaFees(e.target.checked)} className="h-5 w-5 accent-[var(--accent)]" />
               Visa fees
             </label>
           )}
         </fieldset>
 
         <label className="block text-sm font-medium">
-          Personal spending style
-          <select value={spendPreset} onChange={(e) => setSpendPreset(e.target.value as any)} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2">
+          Spending Style
+          <span className="block text-xs font-normal text-foreground-muted">Your own food, shopping and extras on the trip (not paid to us)</span>
+          <select value={spendPreset} onChange={(e) => setSpendPreset(e.target.value as typeof spendPreset)} className={selectClass}>
             {SPEND_PRESETS.map((p) => (
-              <option key={p} value={p}>{p.charAt(0) + p.slice(1).toLowerCase()}</option>
+              <option key={p} value={p}>{SPEND_LABELS[p] ?? p}</option>
             ))}
           </select>
         </label>
 
         <label className="block text-sm font-medium">
-          Coupon code
-          <input value={couponCode} onChange={(e) => setCouponCode(e.target.value)} placeholder="EARLYBIRD10" className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2" />
+          Coupon Code
+          <input value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} placeholder="Optional" className={selectClass} />
         </label>
 
-        <label className="block text-sm font-medium">
-          Pay now
-          <select value={amountDuePercentNow} onChange={(e) => setAmountDuePercentNow(Number(e.target.value))} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2">
-            <option value={BOOKING_AMOUNT_PERCENT}>Booking amount ({BOOKING_AMOUNT_PERCENT}%)</option>
-            <option value={100}>Full amount (100%)</option>
-          </select>
-        </label>
-
-        <div className="flex flex-wrap gap-2 pt-2">
-          <button type="button" onClick={saveCalculation} className="rounded-md border border-border px-3 py-1.5 text-sm">Save to account</button>
+        <div className="flex flex-wrap gap-2 pt-1">
+          <button type="button" onClick={saveQuote} className={actionClass}>
+            <Bookmark size={16} aria-hidden="true" /> Save Quote
+          </button>
           {groupId && (
-            <button type="button" onClick={saveToGroup} className="rounded-md border border-accent px-3 py-1.5 text-sm font-semibold text-accent">Save to group</button>
+            <button type="button" onClick={saveToGroup} className={`${actionClass} border-accent text-accent`}>Save to Group</button>
           )}
-          <button type="button" onClick={shareOnWhatsApp} className="rounded-md border border-border px-3 py-1.5 text-sm">Share on WhatsApp</button>
-          <button type="button" onClick={downloadPdf} className="rounded-md border border-border px-3 py-1.5 text-sm">
-            Download as PDF
+          <button type="button" onClick={shareOnWhatsApp} className={actionClass}>
+            <MessageCircle size={16} aria-hidden="true" /> Share on WhatsApp
+          </button>
+          <button type="button" onClick={downloadPdf} className={actionClass}>
+            <Download size={16} aria-hidden="true" /> Download PDF
           </button>
         </div>
         {saveMsg && <p className="text-sm text-foreground-muted" role="status">{saveMsg}</p>}
       </div>
 
-      <div className="rounded-xl border border-border bg-surface p-4">
-        {loading && (
+      <div className="rounded-2xl border border-border bg-surface p-5 lg:sticky lg:top-24 lg:self-start">
+        {loading && !output && (
           <div className="space-y-2" aria-busy="true" aria-label="Calculating">
             <div className="skeleton h-5 w-2/3" />
             <div className="skeleton h-5 w-1/2" />
@@ -282,31 +300,58 @@ export default function TripCostCalculator({
           </div>
         )}
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
-        {output && !loading && (
-          <>
+        {output && (
+          <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"} aria-busy={loading}>
             <div className="mb-3">
               <GroupSavingBar groupDiscount={output.groupDiscount} />
             </div>
             <PriceBreakdown output={output} />
-          </>
+          </div>
         )}
         {!loading && !output && !error && <p className="text-sm text-foreground-muted">Choose a departure to see your trip cost.</p>}
+        {tourHref && (
+          <Link href={tourHref} className="group mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-accent">
+            View full tour details
+            <ArrowRight size={16} aria-hidden="true" className="transition-transform duration-200 group-hover:translate-x-1" />
+          </Link>
+        )}
       </div>
     </div>
   );
 }
 
-function NumberField({ label, value, min, onChange }: { label: string; value: number; min: number; onChange: (v: number) => void }) {
+function Stepper({
+  label,
+  hint,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  hint?: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (v: number) => void;
+}) {
+  const btn =
+    "flex h-11 w-11 items-center justify-center rounded-full border border-border text-foreground transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border disabled:hover:text-foreground";
   return (
-    <label className="block text-sm font-medium">
-      {label}
-      <input
-        type="number"
-        min={min}
-        value={value}
-        onChange={(e) => onChange(Math.max(min, Number(e.target.value) || min))}
-        className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2"
-      />
-    </label>
+    <div className="flex items-center justify-between gap-3 px-4 py-2">
+      <div>
+        <p className="text-sm font-medium">{label}</p>
+        {hint && <p className="text-xs text-foreground-muted">{hint}</p>}
+      </div>
+      <div className="flex items-center gap-3" role="group" aria-label={label}>
+        <button type="button" className={btn} onClick={() => onChange(Math.max(min, value - 1))} disabled={value <= min} aria-label={`Fewer ${label.toLowerCase()}`}>
+          <Minus size={16} aria-hidden="true" />
+        </button>
+        <span className="w-6 text-center text-base font-semibold tabular-nums" aria-live="polite">{value}</span>
+        <button type="button" className={btn} onClick={() => onChange(Math.min(max, value + 1))} disabled={value >= max} aria-label={`More ${label.toLowerCase()}`}>
+          <Plus size={16} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
   );
 }

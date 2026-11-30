@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { formatRupees } from "@/lib/pricing/format";
+import { formatDateIST, formatRupees } from "@/lib/pricing/format";
 import { bookingAmount } from "@/lib/pricing/constants";
 import SeatHoldBar from "./SeatHoldBar";
 
@@ -12,12 +12,17 @@ export default function PaymentPanel({
   amountPaid,
   status,
   holdExpiresAt,
+  fullPaymentRequired = false,
+  balanceDueDate = null,
 }: {
   bookingId: string;
   amountDue: number;
   amountPaid: number;
   status: string;
   holdExpiresAt: string | null;
+  /** Departure is inside the balance-due window: only the full amount can be paid. */
+  fullPaymentRequired?: boolean;
+  balanceDueDate?: string | null;
 }) {
   const router = useRouter();
   const [method, setMethod] = useState<"UPI" | "CARD" | "NETBANKING" | "EMI">("UPI");
@@ -42,7 +47,8 @@ export default function PaymentPanel({
 
   const remainingDue = amountDue - amountPaid;
   const bookingDue = bookingAmount(amountDue) - amountPaid;
-  const amountToPay = payFull ? remainingDue : bookingDue > 0 ? bookingDue : remainingDue;
+  const payingFull = payFull || fullPaymentRequired || bookingDue <= 0;
+  const amountToPay = payingFull ? remainingDue : bookingDue;
 
   async function pay() {
     setPaying(true);
@@ -90,17 +96,30 @@ export default function PaymentPanel({
         {amountPaid > 0 && <p className="text-sm text-foreground-muted">Already paid: {formatRupees(amountPaid)}</p>}
       </div>
 
-      <fieldset className="space-y-1 text-sm">
-        <legend className="font-medium">Pay</legend>
-        <label className="flex items-center gap-2">
-          <input type="radio" name="payAmount" checked={!payFull} onChange={() => setPayFull(false)} />
-          Booking amount ({formatRupees(amountToPay)})
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="radio" name="payAmount" checked={payFull} onChange={() => setPayFull(true)} />
-          Full amount ({formatRupees(remainingDue)})
-        </label>
-      </fieldset>
+      {fullPaymentRequired ? (
+        <p className="rounded-md bg-accent-soft p-3 text-sm">
+          This departure is close, so the full amount of <strong>{formatRupees(remainingDue)}</strong> is due now.
+        </p>
+      ) : bookingDue > 0 ? (
+        <fieldset className="space-y-1 text-sm">
+          <legend className="font-medium">Pay</legend>
+          <label className="flex min-h-11 items-center gap-2">
+            <input type="radio" name="payAmount" checked={!payFull} onChange={() => setPayFull(false)} />
+            <span>
+              Booking amount ({formatRupees(bookingDue)})
+              {balanceDueDate && (
+                <span className="block text-xs text-foreground-muted">
+                  Balance {formatRupees(remainingDue - bookingDue)} due by {formatDateIST(balanceDueDate)}
+                </span>
+              )}
+            </span>
+          </label>
+          <label className="flex min-h-11 items-center gap-2">
+            <input type="radio" name="payAmount" checked={payFull} onChange={() => setPayFull(true)} />
+            Full amount ({formatRupees(remainingDue)})
+          </label>
+        </fieldset>
+      ) : null}
 
       <fieldset className="space-y-1 text-sm">
         <legend className="font-medium">Payment method</legend>

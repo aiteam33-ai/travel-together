@@ -72,6 +72,12 @@ export async function generateInvoicePdf(opts: {
   return doc.save();
 }
 
+// Standard PDF fonts only cover basic Latin; swap dashes so titles like
+// "Japan Discovery — Tokyo" print cleanly.
+function pdfSafe(str: string): string {
+  return str.replace(/[–—]/g, "-");
+}
+
 export async function generateCalculationPdf(opts: { tourTitle: string; output: PricingEngineOutput }): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   const page = doc.addPage([595.28, 841.89]);
@@ -83,11 +89,11 @@ export async function generateCalculationPdf(opts: { tourTitle: string; output: 
   const lineHeight = 18;
 
   function text(str: string, opts2: { size?: number; font?: typeof font; color?: ReturnType<typeof rgb> } = {}) {
-    page.drawText(str, { x: left, y, size: opts2.size ?? 11, font: opts2.font ?? font, color: opts2.color ?? rgb(0.15, 0.1, 0.05) });
+    page.drawText(pdfSafe(str), { x: left, y, size: opts2.size ?? 11, font: opts2.font ?? font, color: opts2.color ?? rgb(0.15, 0.1, 0.05) });
     y -= lineHeight;
   }
   function row(label: string, value: string) {
-    page.drawText(label, { x: left, y, size: 11, font });
+    page.drawText(pdfSafe(label), { x: left, y, size: 11, font });
     page.drawText(value, { x: 380, y, size: 11, font });
     y -= lineHeight;
   }
@@ -114,8 +120,24 @@ export async function generateCalculationPdf(opts: { tourTitle: string; output: 
   y -= 4;
 
   text("Grand total", { font: bold, size: 13 });
-  row("  Grand total (paid to us + taxes)", formatRupeesAscii(opts.output.grandTotal));
+  row("  Total (taxes included)", formatRupeesAscii(opts.output.grandTotal));
   row("  Cost per person", formatRupeesAscii(opts.output.costPerPerson));
+  const schedule = opts.output.paymentSchedule;
+  if (schedule) {
+    y -= 4;
+    text("Payment", { font: bold });
+    if (schedule.fullPaymentRequired) {
+      row("  Full amount, due now", formatRupeesAscii(schedule.bookingAmount));
+    } else {
+      row(`  Booking amount (${schedule.bookingPercent}%), due now`, formatRupeesAscii(schedule.bookingAmount));
+      row(
+        `  Balance${schedule.balanceDueDate ? `, due by ${formatDateIST(schedule.balanceDueDate)}` : ""}`,
+        formatRupeesAscii(schedule.balance),
+      );
+    }
+  }
+  y -= 8;
+  text("Prices are per this quote's date and subject to seat availability.", { size: 9 });
 
   return doc.save();
 }
