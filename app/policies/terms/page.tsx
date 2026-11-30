@@ -1,3 +1,9 @@
+export const metadata = {
+  title: "Terms of service",
+  description: "The terms that apply when you book a tour with Parikrama Holidays.",
+  alternates: { canonical: "/policies/terms" },
+};
+
 export default function TermsPage() {
   return (
     <article className="prose max-w-2xl">

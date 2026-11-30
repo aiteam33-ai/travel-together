@@ -1,3 +1,9 @@
+export const metadata = {
+  title: "Cancellation policy",
+  description: "How cancellation fees work, by days before departure.",
+  alternates: { canonical: "/policies/cancellation" },
+};
+
 export default function CancellationPolicyPage() {
   return (
     <article className="prose max-w-2xl">

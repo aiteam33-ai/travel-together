@@ -1,6 +1,10 @@
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { NO_INDEX } from "@/lib/site";
 import { getCurrentUser } from "@/lib/auth/session";
 import AccountNav from "@/app/components/account/AccountNav";
+
+export const metadata: Metadata = { title: { default: "My account", template: "%s | My account" }, robots: NO_INDEX };
 
 export default async function AccountLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();

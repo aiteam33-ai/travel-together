@@ -4,7 +4,11 @@ import { Globe2 } from "lucide-react";
 import { getDestinationsByContinent } from "@/lib/data/tours";
 import { formatRupees } from "@/lib/pricing/format";
 
-export const metadata = { title: "Explore the world | Parikrama Holidays" };
+export const metadata = {
+  title: "International tours — explore the world",
+  description: "Tours to Asia, Europe and beyond, priced the same honest way: the full cost upfront, taxes spelled out.",
+  alternates: { canonical: "/destinations" },
+};
 
 const CONTINENT_ORDER = ["Asia", "Europe", "Other"];
 

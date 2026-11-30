@@ -1,5 +1,11 @@
 import { BRAND } from "@/lib/brand";
 
+export const metadata = {
+  title: "About us",
+  description: "Why Parikrama Holidays shows the whole trip cost upfront, and how we plan group trips.",
+  alternates: { canonical: "/about" },
+};
+
 export default function AboutPage() {
   return (
     <article className="prose max-w-2xl">

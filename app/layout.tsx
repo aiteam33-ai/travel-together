@@ -3,6 +3,8 @@ import { Suspense } from "react";
 import { Hind, Geist_Mono, Bricolage_Grotesque, Fraunces, Caveat } from "next/font/google";
 import "./globals.css";
 import { BRAND } from "@/lib/brand";
+import { SITE_URL } from "@/lib/site";
+import JsonLd from "./components/seo/JsonLd";
 import { LocaleProvider } from "@/lib/i18n/LocaleContext";
 import { AuthProvider } from "./components/auth/AuthContext";
 import { CompareProvider } from "./components/CompareContext";
@@ -45,9 +47,41 @@ const NO_FLASH_THEME_SCRIPT = `
 })();
 `;
 
+const SITE_DESCRIPTION =
+  "Group tours, treks and pilgrimages across India and abroad — see the whole trip cost upfront and plan it together with your people.";
+
 export const metadata: Metadata = {
-  title: `${BRAND.name} — Tours, Treks & Pilgrimages`,
-  description: BRAND.tagline,
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${BRAND.name} — Tours, Treks & Pilgrimages`,
+    template: `%s | ${BRAND.name}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: BRAND.name,
+  openGraph: {
+    type: "website",
+    siteName: BRAND.name,
+    locale: "en_IN",
+    title: `${BRAND.name} — Tours, Treks & Pilgrimages`,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: { card: "summary_large_image" },
+};
+
+// Organization structured data — contact details appear only once they're
+// filled in config/business.ts (never placeholders).
+const ORGANIZATION_LD = {
+  "@context": "https://schema.org",
+  "@type": "TravelAgency",
+  name: BRAND.name,
+  url: SITE_URL,
+  logo: `${SITE_URL}/icon.svg`,
+  description: SITE_DESCRIPTION,
+  ...(BRAND.supportPhone ? { telephone: BRAND.supportPhone } : {}),
+  ...(BRAND.supportEmail ? { email: BRAND.supportEmail } : {}),
+  ...(BRAND.registeredAddress ? { address: { "@type": "PostalAddress", streetAddress: BRAND.registeredAddress, addressCountry: "IN" } } : {}),
+  ...(Object.values(BRAND.social).some(Boolean) ? { sameAs: Object.values(BRAND.social).filter(Boolean) } : {}),
+  areaServed: "IN",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -57,6 +91,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_THEME_SCRIPT }} />
       </head>
       <body className="flex min-h-full flex-col bg-background text-foreground">
+        <JsonLd data={ORGANIZATION_LD} />
         <LocaleProvider>
           <AuthProvider>
             <CompareProvider>

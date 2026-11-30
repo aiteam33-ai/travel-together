@@ -30,3 +30,20 @@ export const HOME_FAQ: { q: string; a: string }[] = [
     a: "Yes. Choose “Join at destination” as your departure city and we'll price the trip without travel from your city.",
   },
 ];
+
+// The full /faqs list: everything on the homepage plus a few more.
+export const ALL_FAQ: { q: string; a: string }[] = [
+  ...HOME_FAQ,
+  {
+    q: "How accurate is the trip cost calculator?",
+    a: "Tour price, travel from your city, GST and TCS come straight from our pricing engine. Travel to join a tour, insurance, visa fees and your own spending are labelled as estimates.",
+  },
+  {
+    q: "Can I get Jain food on tour?",
+    a: "Many tours offer a Jain meal option. Check the tour's meal plan, and choose it for each traveller at checkout.",
+  },
+  {
+    q: "Do you offer EMI?",
+    a: "Not yet. You can pay 25% to book and the balance before you travel, which spreads the cost without interest.",
+  },
+];

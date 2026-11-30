@@ -3,6 +3,8 @@ import "./overview.css";
 
 const JOURNEY_STEPS = ["Discover a trip", "Invite your group", "Plan together", "Calculate the cost", "Book", "Split expenses"];
 
+export const metadata = { title: "Product overview", robots: { index: false, follow: false } };
+
 export default function ProductOverviewPage() {
   return (
     <div className="overview-doc">

@@ -4,8 +4,9 @@ import TourPicker from "@/app/components/TourPicker";
 import AddToGroupButton from "@/app/components/socials/AddToGroupButton";
 
 export const metadata = {
-  title: "Trip cost calculator | Parikrama",
+  title: "Trip cost calculator",
   description: "Work out the whole trip cost — travellers, departure city, taxes and add-ons — before you call anyone.",
+  alternates: { canonical: "/trip-cost-calculator" },
 };
 
 export default async function TripCostCalculatorPage({

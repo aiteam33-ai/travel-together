@@ -1,6 +1,12 @@
 import { Suspense } from "react";
 import CompareClient from "@/app/components/CompareClient";
 
+export const metadata = {
+  title: "Compare tours",
+  description: "Compare up to three tours side by side with the same travellers and departure city.",
+  alternates: { canonical: "/compare" },
+};
+
 export default function ComparePage() {
   return (
     <div>

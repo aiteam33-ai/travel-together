@@ -1,6 +1,10 @@
 import Link from "next/link";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { NO_INDEX } from "@/lib/site";
 import { getCurrentUser } from "@/lib/auth/session";
+
+export const metadata: Metadata = { title: "Admin", robots: NO_INDEX };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { prisma } from "../db/client";
 import { continentFor, splitCountries } from "../destinations";
 import { SEASON_MONTHS, seasonForMonth, type Season } from "../trek/seasons";
@@ -287,7 +288,8 @@ export async function getTrekCategoryFacets(): Promise<TrekCategoryFacets> {
   };
 }
 
-export async function getTourBySlug(slug: string) {
+// cache(): generateMetadata, the page and its OG image share one query per request.
+export const getTourBySlug = cache(async (slug: string) => {
   return prisma.tour.findUnique({
     where: { slug },
     include: {
@@ -295,4 +297,11 @@ export async function getTourBySlug(slug: string) {
       reviews: { orderBy: { createdAt: "desc" } },
     },
   });
+});
+
+/** Cheapest per-person price (paise) across upcoming departures and cities, or null. */
+export function cheapestUpcomingPrice(tour: { departures: { startDate: Date; cityPrices: { pricePerPerson: number }[] }[] }): number | null {
+  const now = new Date();
+  const prices = tour.departures.filter((d) => d.startDate >= now).flatMap((d) => d.cityPrices.map((c) => c.pricePerPerson));
+  return prices.length ? Math.min(...prices) : null;
 }

@@ -15,6 +15,7 @@ import MySocialsTeaser from "./components/landing/MySocialsTeaser";
 import RevealOnScroll from "./components/motion/RevealOnScroll";
 import StaggerReveal from "./components/motion/StaggerReveal";
 import { HOME_FAQ } from "./components/landing/homeFaq";
+import JsonLd from "./components/seo/JsonLd";
 import { formatDateIST } from "@/lib/pricing/format";
 import { BOOKING_AMOUNT_PERCENT, TRAVELLER_TAGS, INDIA_REGIONS, INDIA_REGION_LABELS, TravellerTag, IndiaRegion } from "@/lib/pricing/constants";
 import { BUSINESS } from "@/config/business";
@@ -22,6 +23,8 @@ import { BUSINESS } from "@/config/business";
 // Statically generated but revalidated every 60s: the "leaving soon" row
 // shows live seat counts, so it can't be frozen at build time.
 export const revalidate = 60;
+
+export const metadata = { alternates: { canonical: "/" } };
 
 const TRAVELLER_TAG_COPY: Record<TravellerTag, { label: string; hint: string }> = {
   FAMILY: { label: "Family", hint: "Trips for every age" },
@@ -117,6 +120,14 @@ export default async function HomePage() {
 
   return (
     <div className="flex flex-col gap-20 md:gap-28">
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "FAQPage",
+          mainEntity: HOME_FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+        }}
+      />
+
       {/* 1. Hero */}
       <LandingIntro>
         <WelcomeHero />

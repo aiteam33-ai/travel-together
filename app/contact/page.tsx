@@ -1,6 +1,12 @@
 import { BRAND, telHref } from "@/lib/brand";
 import EnquireButton from "@/app/components/EnquireButton";
 
+export const metadata = {
+  title: "Contact us",
+  description: "Send us an enquiry about a tour, trek or pilgrimage and we'll get back to you.",
+  alternates: { canonical: "/contact" },
+};
+
 export default function ContactPage() {
   return (
     <div className="max-w-xl">

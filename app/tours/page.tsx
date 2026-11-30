@@ -9,8 +9,10 @@ import TreksByCategories from "../components/listing/TreksByCategories";
 import { activeFilterChips, cleanParams } from "@/lib/listing/filters";
 
 export const metadata = {
-  title: "Tours, treks & pilgrimages | Parikrama",
+  title: "Tours, treks & pilgrimages",
   description: "Browse every Parikrama tour by region, budget, duration and who's travelling — with the full price upfront.",
+  // Filtered views all point search engines at the one listing page.
+  alternates: { canonical: "/tours" },
 };
 
 const num = (v?: string) => (v && !Number.isNaN(Number(v)) ? Number(v) : undefined);

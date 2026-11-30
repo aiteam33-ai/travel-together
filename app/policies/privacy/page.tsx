@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { BRAND } from "@/lib/brand";
 
+export const metadata = {
+  title: "Privacy notice",
+  description: "How Parikrama Holidays collects, uses and protects your personal data under India's DPDP Act.",
+  alternates: { canonical: "/policies/privacy" },
+};
+
 export default function PrivacyPage() {
   return (
     <article className="prose max-w-2xl">

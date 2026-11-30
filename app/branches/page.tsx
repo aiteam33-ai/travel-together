@@ -1,7 +1,11 @@
 import Link from "next/link";
 import { BRAND, telHref } from "@/lib/brand";
 
-export const metadata = { title: "Our branches | Parikrama" };
+export const metadata = {
+  title: "Our branches",
+  description: "Where to find Parikrama Holidays offices.",
+  alternates: { canonical: "/branches" },
+};
 
 export default function BranchesPage() {
   const branches = BRAND.branches;

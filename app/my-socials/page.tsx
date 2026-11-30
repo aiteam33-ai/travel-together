@@ -20,8 +20,9 @@ import StaggerReveal from "@/app/components/motion/StaggerReveal";
 import SectionHeading from "@/app/components/landing/SectionHeading";
 
 export const metadata = {
-  title: "My Socials — plan trips together | Parikrama",
+  title: "My Socials — plan trips together",
   description: "Chat, vote, budget, book and split costs with your travel group — all in one place.",
+  alternates: { canonical: "/my-socials" },
 };
 
 const STEPS = [

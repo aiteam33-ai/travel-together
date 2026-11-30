@@ -1,6 +1,11 @@
 import TourImage from "@/app/components/TourImage";
 import { notFound } from "next/navigation";
-import { getTourBySlug, parseJsonField } from "@/lib/data/tours";
+import type { Metadata } from "next";
+import { getTourBySlug, parseJsonField, cheapestUpcomingPrice } from "@/lib/data/tours";
+import JsonLd from "@/app/components/seo/JsonLd";
+import { absoluteUrl } from "@/lib/site";
+import { BRAND } from "@/lib/brand";
+import { formatRupees } from "@/lib/pricing/format";
 import TripCostCalculator from "@/app/components/pricing/TripCostCalculator";
 import TourPricePanel from "@/app/components/tour/TourPricePanel";
 import SectionChips from "@/app/components/tour/SectionChips";
@@ -13,6 +18,30 @@ interface ItineraryDay { day: number; title: string; description: string }
 interface Hotel { city: string; name: string; rating: number }
 interface Faq { q: string; a: string }
 interface CancellationRule { daysBefore: number; feePercent: number }
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const tour = await getTourBySlug(slug);
+  if (!tour) return { title: "Tour not found", robots: { index: false } };
+  const price = cheapestUpcomingPrice(tour);
+  const description = `${tour.summary} ${tour.durationDays} days / ${tour.durationNights} nights${price ? `, from ${formatRupees(price)} per person with taxes shown upfront` : ""}.`;
+  return {
+    title: tour.title,
+    description,
+    alternates: { canonical: `/tours/${tour.slug}` },
+    openGraph: { type: "website", title: tour.title, description, url: `/tours/${tour.slug}` },
+    twitter: { card: "summary_large_image", title: tour.title, description },
+  };
+}
+
+const TAG_LABELS: Record<string, string> = {
+  FAMILY: "Families",
+  HONEYMOON: "Honeymooners",
+  SENIOR_CITIZENS: "Senior citizens",
+  WOMEN_ONLY: "Women",
+  PILGRIMAGE: "Pilgrims",
+  TREK: "Trekkers",
+};
 
 export default async function TourDetailPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ groupId?: string }> }) {
   const { slug } = await params;
@@ -34,8 +63,38 @@ export default async function TourDetailPage({ params, searchParams }: { params:
     .filter((d) => d.startDate >= new Date())
     .map((d) => ({ id: d.id, startDate: d.startDate.toISOString(), seatsLeft: d.totalSeats - d.seatsBooked, totalSeats: d.totalSeats }));
 
+  const cheapest = cheapestUpcomingPrice(tour);
+  const tourUrl = absoluteUrl(`/tours/${tour.slug}`);
+  const tripLd = {
+    "@context": "https://schema.org",
+    "@type": "TouristTrip",
+    name: tour.title,
+    description: tour.summary,
+    url: tourUrl,
+    image: [tour.heroImage, ...gallery.filter(Boolean)],
+    touristType: tour.tags.split(",").map((t) => TAG_LABELS[t]).filter(Boolean),
+    itinerary: {
+      "@type": "ItemList",
+      numberOfItems: itinerary.length,
+      itemListElement: itinerary.map((d) => ({ "@type": "ListItem", position: d.day, name: `Day ${d.day}: ${d.title}`, description: d.description })),
+    },
+    ...(cheapest
+      ? {
+          offers: {
+            "@type": "Offer",
+            price: (cheapest / 100).toFixed(2),
+            priceCurrency: "INR",
+            url: tourUrl,
+            availability: futureDepartures.some((d) => d.seatsLeft > 0) ? "https://schema.org/InStock" : "https://schema.org/SoldOut",
+          },
+        }
+      : {}),
+    provider: { "@type": "TravelAgency", name: BRAND.name, url: absoluteUrl("/") },
+  };
+
   return (
     <div className="mx-auto max-w-[1280px] pb-20 md:pb-10">
+      <JsonLd data={tripLd} />
       {/* Hero, title & metadata — sits above the sticky tab bar, so it's
           never the thing the tabs end up covering. */}
       <div id="overview" className="scroll-mt-[90px]">
