@@ -130,6 +130,7 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
   const [pwMode, setPwMode] = useState<"login" | "signup">("login");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [consent, setConsent] = useState(false);
   const [busy, setBusy] = useState(false);
   const noChannels = !!channels && !channels.sms && !channels.email;
 
@@ -142,7 +143,7 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
       const res = await fetch(pwMode === "login" ? "/api/auth/login" : "/api/auth/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(pwMode === "login" ? { email: identifier, password } : { name, email: identifier, password }),
+        body: JSON.stringify(pwMode === "login" ? { identifier, password } : { name, email: identifier, password, consent }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -262,9 +263,9 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
               </label>
             )}
             <label className="block text-sm font-medium">
-              Email address
+              {pwMode === "login" ? "Email or mobile number" : "Email address"}
               <input
-                type="email"
+                type={pwMode === "login" ? "text" : "email"}
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
                 autoComplete="email"
@@ -293,7 +294,21 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
               </span>
             </label>
             {pwMode === "signup" && (
-              <p className="text-xs text-foreground-muted">At least 8 characters, with a letter and a number.</p>
+              <>
+                <p className="text-xs text-foreground-muted">At least 8 characters, with a letter and a number.</p>
+                <label className="flex items-start gap-2 text-xs">
+                  <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--accent)]" />
+                  <span>
+                    I agree to the{" "}
+                    <a href="/policies/privacy" target="_blank" className="font-semibold text-accent underline">privacy policy</a>.
+                  </span>
+                </label>
+              </>
+            )}
+            {pwMode === "login" && (
+              <a href="/login" className="block text-right text-xs font-semibold text-accent hover:underline">
+                Forgot password?
+              </a>
             )}
             <button
               type="submit"
@@ -312,9 +327,8 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
                 <button
                   type="button"
                   onClick={() => {
-                    setMethod("otp");
-                    setIdentifier("");
-                    setError(null);
+                    onClose();
+                    router.push(`/login?next=${encodeURIComponent(window.location.pathname)}`);
                   }}
                   className="w-full rounded-md border border-border py-2 text-sm font-semibold hover:border-accent hover:text-accent"
                 >

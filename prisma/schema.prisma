@@ -44,6 +44,11 @@ model User {
   /// scrypt hash of the password (never the password itself); null for
   /// accounts that sign in with one-time codes or as guests.
   passwordHash           String?
+  passwordUpdatedAt      DateTime?
+  phoneVerifiedAt        DateTime?
+  emailVerifiedAt        DateTime?
+  /// When the user accepted the privacy policy (DPDP consent) at sign-up.
+  consentAt              DateTime?
   createdAt              DateTime           @default(now())
   /// Deprecated: kept in sync with `role` until it's dropped. Read `role`.
   isAdmin                Boolean            @default(false)
@@ -93,6 +98,32 @@ model OtpCode {
   expiresAt  DateTime
   consumed   Boolean  @default(false)
   attempts   Int      @default(0)
+  /// LOGIN, RESET_PASSWORD, ADD_IDENTIFIER or CHANGE_PASSWORD
+  purpose    String   @default("LOGIN")
+
+  @@index([identifier, purpose, createdAt])
+}
+
+/// One row per rate-limited action (OTP send, OTP verify), keyed like
+/// "otp-send:id:<identifier>" or "otp-send:ip:<ip>".
+model RateEvent {
+  id        String   @id @default(cuid())
+  key       String
+  createdAt DateTime @default(now())
+
+  @@index([key, createdAt])
+}
+
+/// Sign-in and account-security events (never contains codes or passwords).
+model AuthEvent {
+  id         String   @id @default(cuid())
+  type       String // OTP_SENT, OTP_SEND_FAILED, OTP_VERIFIED, OTP_FAILED, PASSWORD_SET, PASSWORD_CHANGED, PASSWORD_RESET, IDENTIFIER_ADDED
+  userId     String?
+  identifier String? // masked, e.g. "+91******3210" or "pr***@gmail.com"
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model Tour {

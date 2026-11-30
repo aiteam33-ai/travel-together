@@ -63,3 +63,10 @@ export async function destroyAllSessionsForUser(userId: string) {
 }
 
 export { SESSION_COOKIE };
+
+/** Signs the user out everywhere except the browser making this request. */
+export async function destroyOtherSessions(userId: string) {
+  const jar = await cookies();
+  const token = jar.get(SESSION_COOKIE)?.value;
+  await prisma.session.deleteMany({ where: { userId, ...(token ? { token: { not: token } } : {}) } });
+}

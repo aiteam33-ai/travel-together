@@ -14,6 +14,7 @@ export default function AccountNav({ userName }: { userName: string | null }) {
       <Link className="block rounded-md px-2 py-1.5 hover:bg-surface" href="/account/travellers">{t("account.travellers")}</Link>
       <Link className="block rounded-md px-2 py-1.5 hover:bg-surface" href="/account/support">{t("account.support")}</Link>
       <Link className="block rounded-md px-2 py-1.5 hover:bg-surface" href="/account/profile">{t("account.profile")}</Link>
+      <Link className="block rounded-md px-2 py-1.5 hover:bg-surface" href="/account/security">Login &amp; security</Link>
     </nav>
   );
 }
