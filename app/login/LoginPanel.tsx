@@ -41,6 +41,21 @@ export default function LoginPanel() {
       if (saved === "phone" || saved === "email") setTab(saved);
     } catch {}
   }, []);
+  // With no SMS/email provider switched on, open on password log-in instead of a code that can't be sent.
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/auth/channels")
+      .then((r) => r.json())
+      .then((c: { sms: boolean; email: boolean }) => {
+        if (cancelled) return;
+        if (!c.sms && !c.email) setMode((m) => (m === "code" ? "password" : m));
+        else if (!c.sms && c.email) setTab("email");
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   useEffect(() => {
     const t = setInterval(() => setResendIn((s) => (s > 0 ? s - 1 : 0)), 1000);
     return () => clearInterval(t);
