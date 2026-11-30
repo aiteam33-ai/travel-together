@@ -14,27 +14,53 @@ datasource db {
 // MealPlanType, TravellerTag, DepartureCity). Kept as-is after moving to
 // Postgres (Supabase) for consistency — these are still validated in code.
 
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+
+/// Booking lifecycle: HELD (seats held, unpaid) → PARTIALLY_PAID (booking
+/// amount in) → PAID (fully paid) → COMPLETED (trip done). CANCELLED at any point.
+enum BookingStatus {
+  HELD
+  PARTIALLY_PAID
+  PAID
+  CANCELLED
+  COMPLETED
+}
+
+enum RefundStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  PROCESSED
+}
+
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  phone         String?   @unique
-  email         String?   @unique
-  createdAt     DateTime  @default(now())
-  isAdmin       Boolean   @default(false)
-  lastSocialsViewAt DateTime?
-  bookings      Booking[]
-  wishlist      WishlistItem[]
-  savedCalcs    SavedCalculation[]
-  savedTravellers SavedTraveller[]
-  carts         Cart[]
-  leads         Lead[]
-  sessions      Session[]
-  supportRequests SupportRequest[]
-  groupMemberships GroupMember[]
-  friendRequestsSent     FriendRequest[] @relation("FriendRequestFrom")
-  friendRequestsReceived FriendRequest[] @relation("FriendRequestTo")
-  directMessagesSent     DirectMessage[] @relation("DirectMessageFrom")
-  directMessagesReceived DirectMessage[] @relation("DirectMessageTo")
+  id                     String             @id @default(cuid())
+  name                   String?
+  phone                  String?            @unique
+  email                  String?            @unique
+  createdAt              DateTime           @default(now())
+  /// Deprecated: kept in sync with `role` until it's dropped. Read `role`.
+  isAdmin                Boolean            @default(false)
+  role                   UserRole           @default(CUSTOMER)
+  lastSocialsViewAt      DateTime?
+  bookings               Booking[]
+  wishlist               WishlistItem[]
+  savedCalcs             SavedCalculation[]
+  savedTravellers        SavedTraveller[]
+  carts                  Cart[]
+  leads                  Lead[]
+  sessions               Session[]
+  supportRequests        SupportRequest[]
+  groupMemberships       GroupMember[]
+  friendRequestsSent     FriendRequest[]    @relation("FriendRequestFrom")
+  friendRequestsReceived FriendRequest[]    @relation("FriendRequestTo")
+  directMessagesSent     DirectMessage[]    @relation("DirectMessageFrom")
+  directMessagesReceived DirectMessage[]    @relation("DirectMessageTo")
+  refundsRequested       Refund[]           @relation("RefundRequestedBy")
+  refundsDecided         Refund[]           @relation("RefundDecidedBy")
 }
 
 model Session {
@@ -47,90 +73,136 @@ model Session {
 }
 
 model OtpCode {
-  id        String   @id @default(cuid())
-  identifier String  // phone or email
-  code      String
-  createdAt DateTime @default(now())
-  expiresAt DateTime
-  consumed  Boolean  @default(false)
-  attempts  Int      @default(0)
+  id         String   @id @default(cuid())
+  identifier String // phone or email
+  code       String
+  createdAt  DateTime @default(now())
+  expiresAt  DateTime
+  consumed   Boolean  @default(false)
+  attempts   Int      @default(0)
 }
 
 model Tour {
-  id            String       @id @default(cuid())
-  slug          String       @unique
-  title         String
-  category      String
-  region        String?      // NORTH, SOUTH, EAST, WEST, NORTHEAST, CENTRAL, ISLANDS — domestic (India) tours only
-  country       String?      // display country/countries name — international tours only, see lib/destinations.ts for continent grouping
-  tags          String       // comma-separated TravellerTag
-  summary       String
-  description   String
-  durationDays  Int
-  durationNights Int
-  mealPlan      String       // comma-separated MealPlanType offered
-  isInternational Boolean    @default(false)
-  difficulty    String?      // for treks: Easy/Moderate/Difficult
-  altitudeMeters Int?
-  fitnessNote   String?
-  gearList      String?
-  heroImage     String
-  gallery       String       // comma-separated local image ids
-  itinerary     String       // JSON string: [{day,title,description}]
-  inclusions    String       // JSON string array
-  exclusions    String       // JSON string array
-  hotels        String       // JSON string array [{city,name,rating}]
+  id                 String               @id @default(cuid())
+  slug               String               @unique
+  title              String
+  category           String
+  region             String? // NORTH, SOUTH, EAST, WEST, NORTHEAST, CENTRAL, ISLANDS — domestic (India) tours only
+  country            String? // display country/countries name — international tours only, see lib/destinations.ts for continent grouping
+  tags               String // comma-separated TravellerTag
+  summary            String
+  description        String
+  durationDays       Int
+  durationNights     Int
+  mealPlan           String // comma-separated MealPlanType offered
+  isInternational    Boolean              @default(false)
+  difficulty         String? // for treks: Easy/Moderate/Difficult
+  altitudeMeters     Int?
+  fitnessNote        String?
+  gearList           String?
+  heroImage          String
+  gallery            String // comma-separated local image ids
+  itinerary          String // JSON string: [{day,title,description}]
+  inclusions         String // JSON string array
+  exclusions         String // JSON string array
+  hotels             String // JSON string array [{city,name,rating}]
   cancellationPolicy String // JSON string [{daysBefore,feePercent}]
-  faqs          String       // JSON string [{q,a}]
-  documentsNeeded String     // JSON string array
-  createdAt     DateTime     @default(now())
-  departures    Departure[]
-  reviews       Review[]
-  wishlist      WishlistItem[]
-  savedCalcs    SavedCalculation[]
-  bookings      Booking[]
-  groups        Group[]
-  shortlistedIn GroupShortlistItem[]
-  sharedInFeed  GroupFeedItem[]
+  faqs               String // JSON string [{q,a}]
+  documentsNeeded    String // JSON string array
+  createdAt          DateTime             @default(now())
+  departures         Departure[]
+  reviews            Review[]
+  wishlist           WishlistItem[]
+  savedCalcs         SavedCalculation[]
+  bookings           Booking[]
+  groups             Group[]
+  shortlistedIn      GroupShortlistItem[]
+  sharedInFeed       GroupFeedItem[]
+  days               TourDay[]
+  images             TourImage[]
+  cancellationSlabs  CancellationSlab[]
+}
+
+/// One row per itinerary day (replaces the Tour.itinerary JSON, which stays
+/// as a fallback until admin editing lands).
+model TourDay {
+  id            String  @id @default(cuid())
+  tourId        String
+  dayNumber     Int
+  title         String
+  description   String
+  overnightCity String?
+  meals         String? // e.g. "B,L,D"
+  tour          Tour    @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@unique([tourId, dayNumber])
+}
+
+/// Tour photos in display order; position 0 is the hero.
+model TourImage {
+  id       String @id @default(cuid())
+  tourId   String
+  url      String
+  alt      String
+  position Int
+  tour     Tour   @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@unique([tourId, position])
+}
+
+/// Cancellation fee steps: cancelling `daysBefore` or more days before
+/// departure costs `feePercent` of the trip cost.
+model CancellationSlab {
+  id         String @id @default(cuid())
+  tourId     String
+  daysBefore Int
+  feePercent Int
+  tour       Tour   @relation(fields: [tourId], references: [id], onDelete: Cascade)
+
+  @@unique([tourId, daysBefore])
 }
 
 model Departure {
-  id            String    @id @default(cuid())
-  tourId        String
-  startDate     DateTime
-  endDate       DateTime
-  totalSeats    Int
-  seatsBooked   Int       @default(0)
-  basePricePerPerson Int  // in paise, price when joining at destination
-  tour          Tour      @relation(fields: [tourId], references: [id])
-  cityPrices    DepartureCityPrice[]
-  bookings      Booking[]
+  id                 String               @id @default(cuid())
+  tourId             String
+  startDate          DateTime
+  endDate            DateTime
+  totalSeats         Int
+  seatsBooked        Int                  @default(0)
+  /// Seats on a temporary checkout hold (released when the hold expires).
+  seatsHeld          Int                  @default(0)
+  /// JSON string array of pickup points, e.g. [{"city":"Delhi","place":"…","time":"06:00"}]
+  pickupPoints       String               @default("[]")
+  basePricePerPerson Int // in paise, price when joining at destination
+  tour               Tour                 @relation(fields: [tourId], references: [id])
+  cityPrices         DepartureCityPrice[]
+  bookings           Booking[]
 }
 
 model DepartureCityPrice {
-  id            String    @id @default(cuid())
-  departureId   String
-  city          String
-  pricePerPerson Int      // in paise
-  singleSupplement Int    @default(0)
+  id                String    @id @default(cuid())
+  departureId       String
+  city              String
+  pricePerPerson    Int // in paise
+  singleSupplement  Int       @default(0)
   childWithBedPrice Int?
   childNoBedPrice   Int?
   infantPrice       Int?
-  departure     Departure @relation(fields: [departureId], references: [id])
+  departure         Departure @relation(fields: [departureId], references: [id])
 
   @@unique([departureId, city])
 }
 
 model FareTableEntry {
-  id          String   @id @default(cuid())
-  fromCity    String
-  mode        String   // FLIGHT, TRAIN_SLEEPER, TRAIN_3AC, TRAIN_2AC, TRAIN_1AC, VANDE_BHARAT_CC
-  pricePerPerson Int   // paise, round trip estimate
+  id             String @id @default(cuid())
+  fromCity       String
+  mode           String // FLIGHT, TRAIN_SLEEPER, TRAIN_3AC, TRAIN_2AC, TRAIN_1AC, VANDE_BHARAT_CC
+  pricePerPerson Int // paise, round trip estimate
 }
 
 model TaxConfig {
   id            String   @id @default(cuid())
-  key           String   // "GST_RATE", "TCS_RATE_INTL", "TCS_RATE_DOMESTIC"
+  key           String // "GST_RATE", "TCS_RATE_INTL", "TCS_RATE_DOMESTIC"
   value         Float
   effectiveFrom DateTime
   note          String?
@@ -138,17 +210,17 @@ model TaxConfig {
 
 model PricingConfig {
   id            String   @id @default(cuid())
-  key           String   // "INSURANCE_PER_PERSON_PER_DAY", "SPEND_BUDGET_PER_DAY" etc
+  key           String // "INSURANCE_PER_PERSON_PER_DAY", "SPEND_BUDGET_PER_DAY" etc
   value         Float
   effectiveFrom DateTime
   note          String?
 }
 
 model EmiConfig {
-  id            String   @id @default(cuid())
-  months        Int      // 3,6,9,12
+  id                 String   @id @default(cuid())
+  months             Int // 3,6,9,12
   annualInterestRate Float
-  effectiveFrom DateTime
+  effectiveFrom      DateTime
 }
 
 model GroupDiscountTier {
@@ -160,14 +232,14 @@ model GroupDiscountTier {
 }
 
 model Coupon {
-  id          String   @id @default(cuid())
-  code        String   @unique
-  description String
+  id              String   @id @default(cuid())
+  code            String   @unique
+  description     String
   discountPercent Float?
-  discountFlat    Int?  // paise
-  validFrom   DateTime
-  validTo     DateTime
-  active      Boolean  @default(true)
+  discountFlat    Int? // paise
+  validFrom       DateTime
+  validTo         DateTime
+  active          Boolean  @default(true)
 }
 
 model WishlistItem {
@@ -182,63 +254,98 @@ model WishlistItem {
 }
 
 model SavedCalculation {
-  id        String   @id @default(cuid())
-  userId    String
-  tourId    String
-  inputJson String
+  id         String   @id @default(cuid())
+  userId     String
+  tourId     String
+  inputJson  String
   outputJson String
-  createdAt DateTime @default(now())
-  shareToken String  @unique @default(cuid())
-  user      User     @relation(fields: [userId], references: [id])
-  tour      Tour     @relation(fields: [tourId], references: [id])
+  createdAt  DateTime @default(now())
+  shareToken String   @unique @default(cuid())
+  user       User     @relation(fields: [userId], references: [id])
+  tour       Tour     @relation(fields: [tourId], references: [id])
 }
 
 model SavedTraveller {
-  id        String   @id @default(cuid())
-  userId    String
-  name      String
-  age       Int
-  gender    String
-  mealChoice String
+  id             String    @id @default(cuid())
+  userId         String
+  name           String
+  age            Int
+  gender         String
+  mealChoice     String
   passportNumber String?
   passportExpiry DateTime?
-  user      User     @relation(fields: [userId], references: [id])
+  user           User      @relation(fields: [userId], references: [id])
 }
 
 model Cart {
-  id        String   @id @default(cuid())
-  userId    String?
-  sessionKey String  @unique
-  stateJson String
-  updatedAt DateTime @updatedAt
-  expiresAt DateTime
-  user      User?    @relation(fields: [userId], references: [id])
+  id         String   @id @default(cuid())
+  userId     String?
+  sessionKey String   @unique
+  stateJson  String
+  updatedAt  DateTime @updatedAt
+  expiresAt  DateTime
+  user       User?    @relation(fields: [userId], references: [id])
 }
 
 model Booking {
-  id            String   @id @default(cuid())
-  bookingRef    String   @unique
-  userId        String
-  tourId        String
-  departureId   String
-  status        String   // HELD, CONFIRMED, PARTIALLY_PAID, CANCELLED
-  travellersJson String
-  addOnsJson    String
+  id                  String         @id @default(cuid())
+  bookingRef          String         @unique
+  userId              String
+  tourId              String
+  departureId         String
+  status              BookingStatus  @default(HELD)
+  travellersJson      String
+  addOnsJson          String
   pricingSnapshotJson String
-  amountDue     Int
-  amountPaid    Int      @default(0)
-  holdExpiresAt DateTime?
-  createdAt     DateTime @default(now())
-  trackerStage  String   @default("BOOKED") // BOOKED, DOCUMENTS_RECEIVED, BALANCE_PAID, VOUCHERS_ISSUED, TRIP_COMPLETED
-  balanceDueDate DateTime?
+  amountDue           Int
+  amountPaid          Int            @default(0)
+  holdExpiresAt       DateTime?
+  createdAt           DateTime       @default(now())
+  trackerStage        String         @default("BOOKED") // BOOKED, DOCUMENTS_RECEIVED, BALANCE_PAID, VOUCHERS_ISSUED, TRIP_COMPLETED
+  balanceDueDate      DateTime?
   documentsNeededNote String?
-  groupId       String?
-  user          User     @relation(fields: [userId], references: [id])
-  tour          Tour     @relation(fields: [tourId], references: [id])
-  departure     Departure @relation(fields: [departureId], references: [id])
-  payments      Payment[]
-  group         Group?   @relation(fields: [groupId], references: [id])
-  shares        BookingShare[]
+  groupId             String?
+  user                User           @relation(fields: [userId], references: [id])
+  tour                Tour           @relation(fields: [tourId], references: [id])
+  departure           Departure      @relation(fields: [departureId], references: [id])
+  payments            Payment[]
+  group               Group?         @relation(fields: [groupId], references: [id])
+  shares              BookingShare[]
+  travellers          Traveller[]
+  refunds             Refund[]
+}
+
+/// One row per traveller on a booking (replaces travellersJson.details,
+/// which is still written for older readers). No ID numbers stored.
+model Traveller {
+  id             String  @id @default(cuid())
+  bookingId      String
+  name           String
+  age            Int?
+  gender         String?
+  idType         String? // e.g. AADHAAR, PASSPORT, VOTER_ID — the type only
+  mealPreference String? // VEG, JAIN, NON_VEG
+  booking        Booking @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+}
+
+/// A refund on a booking: requested by the customer, decided by an admin,
+/// then processed through the payment gateway.
+model Refund {
+  id              String       @id @default(cuid())
+  bookingId       String
+  amountPaise     Int // refund to the customer
+  feePaise        Int          @default(0) // cancellation fee kept
+  status          RefundStatus @default(REQUESTED)
+  reason          String?
+  gatewayRefundId String?      @unique
+  requestedById   String
+  decidedById     String?
+  createdAt       DateTime     @default(now())
+  decidedAt       DateTime?
+  processedAt     DateTime?
+  booking         Booking      @relation(fields: [bookingId], references: [id])
+  requestedBy     User         @relation("RefundRequestedBy", fields: [requestedById], references: [id])
+  decidedBy       User?        @relation("RefundDecidedBy", fields: [decidedById], references: [id])
 }
 
 // Pay-your-share for a group booking: one row per JOINED member at the
@@ -247,11 +354,11 @@ model Booking {
 // to the organiser first). COVERED means the organiser paid it on the
 // member's behalf rather than the member paying it themselves.
 model BookingShare {
-  id          String   @id @default(cuid())
+  id          String      @id @default(cuid())
   bookingId   String
   memberId    String
   amountPaise Int
-  status      String   @default("PENDING") // PENDING, PAID, COVERED
+  status      String      @default("PENDING") // PENDING, PAID, COVERED
   paidAt      DateTime?
   booking     Booking     @relation(fields: [bookingId], references: [id])
   member      GroupMember @relation(fields: [memberId], references: [id])
@@ -264,11 +371,11 @@ model BookingShare {
 // BookingShare / MemberPreference). idDocumentUploaded is a mock toggle —
 // no real file upload in this project.
 model MemberReadiness {
-  id                 String   @id @default(cuid())
-  memberId           String   @unique
-  idDocumentUploaded Boolean  @default(false)
-  packingDone        Boolean  @default(false)
-  updatedAt          DateTime @updatedAt
+  id                 String      @id @default(cuid())
+  memberId           String      @unique
+  idDocumentUploaded Boolean     @default(false)
+  packingDone        Boolean     @default(false)
+  updatedAt          DateTime    @updatedAt
   member             GroupMember @relation(fields: [memberId], references: [id])
 }
 
@@ -277,13 +384,13 @@ model MemberReadiness {
 // their own owner or to the trip leader (organiser) — and only once the
 // member has explicitly consented (medicalNotesConsent).
 model MemberSafetyInfo {
-  id                    String   @id @default(cuid())
-  memberId              String   @unique
+  id                    String      @id @default(cuid())
+  memberId              String      @unique
   emergencyContactName  String?
   emergencyContactPhone String?
-  medicalNotes          String?  // PRIVATE — see note above
-  medicalNotesConsent   Boolean  @default(false)
-  updatedAt             DateTime @updatedAt
+  medicalNotes          String? // PRIVATE — see note above
+  medicalNotesConsent   Boolean     @default(false)
+  updatedAt             DateTime    @updatedAt
   member                GroupMember @relation(fields: [memberId], references: [id])
 }
 
@@ -291,16 +398,16 @@ model MemberSafetyInfo {
 // tracking — this is a mocked "I need help, here's where I am right now"
 // alert, consistent with the project's other mocked external services.
 model SosAlert {
-  id          String   @id @default(cuid())
-  groupId     String
-  memberId    String
-  message     String?
-  latitude    Float?
-  longitude   Float?
-  createdAt   DateTime @default(now())
-  resolvedAt  DateTime?
-  group       Group    @relation(fields: [groupId], references: [id])
-  member      GroupMember @relation(fields: [memberId], references: [id])
+  id         String      @id @default(cuid())
+  groupId    String
+  memberId   String
+  message    String?
+  latitude   Float?
+  longitude  Float?
+  createdAt  DateTime    @default(now())
+  resolvedAt DateTime?
+  group      Group       @relation(fields: [groupId], references: [id])
+  member     GroupMember @relation(fields: [memberId], references: [id])
 }
 
 // Trek & Pilgrimage essentials: one shared list per group covering gear
@@ -308,15 +415,15 @@ model SosAlert {
 // "who's bringing the first-aid kit"), and pilgrimage permit/registration
 // requirements (checked off, not claimed).
 model TripChecklistItem {
-  id                String   @id @default(cuid())
+  id                String       @id @default(cuid())
   groupId           String
-  category          String   // GEAR, PACKING, PERMIT
+  category          String // GEAR, PACKING, PERMIT
   label             String
-  mode              String?  // RENT, OWN — meaningful for GEAR only
-  done              Boolean  @default(false)
+  mode              String? // RENT, OWN — meaningful for GEAR only
+  done              Boolean      @default(false)
   claimedByMemberId String?
-  createdAt         DateTime @default(now())
-  group             Group    @relation(fields: [groupId], references: [id])
+  createdAt         DateTime     @default(now())
+  group             Group        @relation(fields: [groupId], references: [id])
   claimedBy         GroupMember? @relation(fields: [claimedByMemberId], references: [id])
 }
 
@@ -327,54 +434,54 @@ model TripChecklistItem {
 // never makes someone a traveller, and a traveller need not be a member.
 
 model Group {
-  id              String   @id @default(cuid())
-  name            String
-  organiserUserId String
-  tourId          String?
-  departureId     String?
-  status          String   @default("ACTIVE") // ACTIVE, ARCHIVED
+  id                   String               @id @default(cuid())
+  name                 String
+  organiserUserId      String
+  tourId               String?
+  departureId          String?
+  status               String               @default("ACTIVE") // ACTIVE, ARCHIVED
   estimateSnapshotJson String?
-  createdAt       DateTime @default(now())
-  members         GroupMember[]
-  inviteLinks     GroupInviteLink[]
-  shortlist       GroupShortlistItem[]
-  feedItems       GroupFeedItem[]
-  expenses        Expense[]
-  settlements     Settlement[]
-  bookings        Booking[]
-  tour            Tour?    @relation(fields: [tourId], references: [id])
-  tripBudget      TripBudget?
-  checklistItems  TripChecklistItem[]
-  sosAlerts       SosAlert[]
+  createdAt            DateTime             @default(now())
+  members              GroupMember[]
+  inviteLinks          GroupInviteLink[]
+  shortlist            GroupShortlistItem[]
+  feedItems            GroupFeedItem[]
+  expenses             Expense[]
+  settlements          Settlement[]
+  bookings             Booking[]
+  tour                 Tour?                @relation(fields: [tourId], references: [id])
+  tripBudget           TripBudget?
+  checklistItems       TripChecklistItem[]
+  sosAlerts            SosAlert[]
 }
 
 model GroupMember {
-  id        String   @id @default(cuid())
-  groupId   String
-  userId    String?  // set once this invitee has signed in and matched by phone, or immediately for the organiser
-  name      String
-  phone     String?
-  role      String   @default("MEMBER") // ORGANISER, MEMBER
-  status    String   @default("INVITED") // INVITED, JOINED, LEFT
-  consentAt DateTime?
-  createdAt DateTime @default(now())
-  group     Group    @relation(fields: [groupId], references: [id])
-  user      User?    @relation(fields: [userId], references: [id])
-  feedItems GroupFeedItem[]
-  shortlistAdds GroupShortlistItem[]
-  expensesPaid  Expense[] @relation("ExpensePayer")
-  expensesCreated Expense[] @relation("ExpenseCreator")
-  participations ExpenseParticipant[]
-  settlementsFrom Settlement[] @relation("SettlementFrom")
-  settlementsTo   Settlement[] @relation("SettlementTo")
-  preference      MemberPreference?
-  votes           Vote[]
-  pollVotes       PollVote[]
-  bookingShares   BookingShare[]
-  readiness       MemberReadiness?
+  id                    String               @id @default(cuid())
+  groupId               String
+  userId                String? // set once this invitee has signed in and matched by phone, or immediately for the organiser
+  name                  String
+  phone                 String?
+  role                  String               @default("MEMBER") // ORGANISER, MEMBER
+  status                String               @default("INVITED") // INVITED, JOINED, LEFT
+  consentAt             DateTime?
+  createdAt             DateTime             @default(now())
+  group                 Group                @relation(fields: [groupId], references: [id])
+  user                  User?                @relation(fields: [userId], references: [id])
+  feedItems             GroupFeedItem[]
+  shortlistAdds         GroupShortlistItem[]
+  expensesPaid          Expense[]            @relation("ExpensePayer")
+  expensesCreated       Expense[]            @relation("ExpenseCreator")
+  participations        ExpenseParticipant[]
+  settlementsFrom       Settlement[]         @relation("SettlementFrom")
+  settlementsTo         Settlement[]         @relation("SettlementTo")
+  preference            MemberPreference?
+  votes                 Vote[]
+  pollVotes             PollVote[]
+  bookingShares         BookingShare[]
+  readiness             MemberReadiness?
   claimedChecklistItems TripChecklistItem[]
-  safetyInfo      MemberSafetyInfo?
-  sosAlerts       SosAlert[]
+  safetyInfo            MemberSafetyInfo?
+  sosAlerts             SosAlert[]
 
   @@unique([groupId, phone])
 }
@@ -390,64 +497,64 @@ model GroupInviteLink {
 }
 
 model GroupShortlistItem {
-  id            String   @id @default(cuid())
-  groupId       String
-  tourId        String
+  id              String      @id @default(cuid())
+  groupId         String
+  tourId          String
   addedByMemberId String
-  selected      Boolean  @default(false)
-  createdAt     DateTime @default(now())
-  group         Group    @relation(fields: [groupId], references: [id])
-  tour          Tour     @relation(fields: [tourId], references: [id])
-  addedBy       GroupMember @relation(fields: [addedByMemberId], references: [id])
+  selected        Boolean     @default(false)
+  createdAt       DateTime    @default(now())
+  group           Group       @relation(fields: [groupId], references: [id])
+  tour            Tour        @relation(fields: [tourId], references: [id])
+  addedBy         GroupMember @relation(fields: [addedByMemberId], references: [id])
 }
 
 model GroupFeedItem {
-  id             String   @id @default(cuid())
-  groupId        String
-  type           String   // POST, COMMENT, SYSTEM
-  messageKind    String   @default("TEXT") // TEXT, IMAGE, LINK, PACKAGE, POLL
-  attachmentUrl  String?  // image or link URL, for IMAGE/LINK kinds
+  id               String       @id @default(cuid())
+  groupId          String
+  type             String // POST, COMMENT, SYSTEM
+  messageKind      String       @default("TEXT") // TEXT, IMAGE, LINK, PACKAGE, POLL
+  attachmentUrl    String? // image or link URL, for IMAGE/LINK kinds
   attachmentTourId String? // shared tour package, for PACKAGE kind
-  authorMemberId String?
-  text           String
-  parentId       String?
-  deletedAt      DateTime?
-  createdAt      DateTime @default(now())
-  group          Group    @relation(fields: [groupId], references: [id])
-  author         GroupMember? @relation(fields: [authorMemberId], references: [id])
-  attachmentTour Tour?    @relation(fields: [attachmentTourId], references: [id])
-  votes          Vote[]
-  poll           Poll?
+  authorMemberId   String?
+  text             String
+  parentId         String?
+  deletedAt        DateTime?
+  createdAt        DateTime     @default(now())
+  group            Group        @relation(fields: [groupId], references: [id])
+  author           GroupMember? @relation(fields: [authorMemberId], references: [id])
+  attachmentTour   Tour?        @relation(fields: [attachmentTourId], references: [id])
+  votes            Vote[]
+  poll             Poll?
 }
 
 // Quick polls in chat (dates, departure batch, or any custom question).
 // One vote per member per poll; changing your vote moves it, never doubles up.
 model Poll {
-  id         String   @id @default(cuid())
-  feedItemId String   @unique
+  id         String        @id @default(cuid())
+  feedItemId String        @unique
   question   String
-  createdAt  DateTime @default(now())
+  createdAt  DateTime      @default(now())
   feedItem   GroupFeedItem @relation(fields: [feedItemId], references: [id])
   options    PollOption[]
   votes      PollVote[]
 }
 
 model PollOption {
-  id     String @id @default(cuid())
+  id     String     @id @default(cuid())
   pollId String
   label  String
-  poll   Poll   @relation(fields: [pollId], references: [id])
+  poll   Poll       @relation(fields: [pollId], references: [id])
   votes  PollVote[]
 }
 
 model PollVote {
-  id        String   @id @default(cuid())
+  id        String      @id @default(cuid())
   pollId    String
   optionId  String
   memberId  String
-  createdAt DateTime @default(now())
-  poll      Poll       @relation(fields: [pollId], references: [id])
-  option    PollOption @relation(fields: [optionId], references: [id])
+  createdAt DateTime    @default(now())
+  poll      Poll        @relation(fields: [pollId], references: [id])
+  option    PollOption  @relation(fields: [optionId], references: [id])
   member    GroupMember @relation(fields: [memberId], references: [id])
 
   @@unique([pollId, memberId])
@@ -456,27 +563,27 @@ model PollVote {
 // ===================== My Socials v2: friends, DMs, budget =====================
 
 model FriendRequest {
-  id          String   @id @default(cuid())
+  id          String    @id @default(cuid())
   fromUserId  String
   toUserId    String
-  status      String   @default("PENDING") // PENDING, ACCEPTED, REJECTED
-  createdAt   DateTime @default(now())
+  status      String    @default("PENDING") // PENDING, ACCEPTED, REJECTED
+  createdAt   DateTime  @default(now())
   respondedAt DateTime?
-  fromUser    User     @relation("FriendRequestFrom", fields: [fromUserId], references: [id])
-  toUser      User     @relation("FriendRequestTo", fields: [toUserId], references: [id])
+  fromUser    User      @relation("FriendRequestFrom", fields: [fromUserId], references: [id])
+  toUser      User      @relation("FriendRequestTo", fields: [toUserId], references: [id])
 
   @@unique([fromUserId, toUserId])
 }
 
 model DirectMessage {
-  id         String   @id @default(cuid())
+  id         String    @id @default(cuid())
   fromUserId String
   toUserId   String
   text       String
-  createdAt  DateTime @default(now())
+  createdAt  DateTime  @default(now())
   readAt     DateTime?
-  fromUser   User     @relation("DirectMessageFrom", fields: [fromUserId], references: [id])
-  toUser     User     @relation("DirectMessageTo", fields: [toUserId], references: [id])
+  fromUser   User      @relation("DirectMessageFrom", fields: [fromUserId], references: [id])
+  toUser     User      @relation("DirectMessageTo", fields: [toUserId], references: [id])
 }
 
 model TripBudget {
@@ -504,25 +611,25 @@ model TripBudget {
 // never included in any group-facing response or log. The group only ever
 // sees the aggregated comfort range computed from all members' values.
 model MemberPreference {
-  id                String   @id @default(cuid())
-  memberId          String   @unique
-  pace              Int      @default(3) // 1 (Relaxed) .. 5 (Packed)
-  interests         String   @default("") // comma-separated InterestChip
-  foodPreference    String?  // VEG, NON_VEG, JAIN, ANY
-  stayPreference    String?  // HOSTEL, BUDGET, PREMIUM
-  secretBudgetPaise Int?     // PRIVATE — see note above
-  fitnessSelfRating Int?     // 1 (needs prep) .. 5 (very fit) — self-assessed, for trek/pilgrimage readiness
-  updatedAt         DateTime @updatedAt
+  id                String      @id @default(cuid())
+  memberId          String      @unique
+  pace              Int         @default(3) // 1 (Relaxed) .. 5 (Packed)
+  interests         String      @default("") // comma-separated InterestChip
+  foodPreference    String? // VEG, NON_VEG, JAIN, ANY
+  stayPreference    String? // HOSTEL, BUDGET, PREMIUM
+  secretBudgetPaise Int? // PRIVATE — see note above
+  fitnessSelfRating Int? // 1 (needs prep) .. 5 (very fit) — self-assessed, for trek/pilgrimage readiness
+  updatedAt         DateTime    @updatedAt
   member            GroupMember @relation(fields: [memberId], references: [id])
 }
 
 model Vote {
-  id         String   @id @default(cuid())
+  id         String        @id @default(cuid())
   feedItemId String
   memberId   String
-  value      String   // YES, MAYBE, NO
-  isVeto     Boolean  @default(false)
-  createdAt  DateTime @default(now())
+  value      String // YES, MAYBE, NO
+  isVeto     Boolean       @default(false)
+  createdAt  DateTime      @default(now())
   feedItem   GroupFeedItem @relation(fields: [feedItemId], references: [id])
   member     GroupMember   @relation(fields: [memberId], references: [id])
 
@@ -530,52 +637,52 @@ model Vote {
 }
 
 model Expense {
-  id              String   @id @default(cuid())
-  groupId         String
-  description     String
-  category        String   @default("OTHER") // HOTEL, FOOD, TRANSPORT, TICKETS, SHOPPING, OTHER
-  amountPaise     Int
-  date            DateTime
-  paidByMemberId  String
-  splitType       String   // EQUAL, CUSTOM
+  id                String               @id @default(cuid())
+  groupId           String
+  description       String
+  category          String               @default("OTHER") // HOTEL, FOOD, TRANSPORT, TICKETS, SHOPPING, OTHER
+  amountPaise       Int
+  date              DateTime
+  paidByMemberId    String
+  splitType         String // EQUAL, CUSTOM
   createdByMemberId String
-  fromBooking     Boolean  @default(false)
-  deletedAt       DateTime?
-  createdAt       DateTime @default(now())
-  group           Group    @relation(fields: [groupId], references: [id])
-  paidBy          GroupMember @relation("ExpensePayer", fields: [paidByMemberId], references: [id])
-  createdBy       GroupMember @relation("ExpenseCreator", fields: [createdByMemberId], references: [id])
-  participants    ExpenseParticipant[]
+  fromBooking       Boolean              @default(false)
+  deletedAt         DateTime?
+  createdAt         DateTime             @default(now())
+  group             Group                @relation(fields: [groupId], references: [id])
+  paidBy            GroupMember          @relation("ExpensePayer", fields: [paidByMemberId], references: [id])
+  createdBy         GroupMember          @relation("ExpenseCreator", fields: [createdByMemberId], references: [id])
+  participants      ExpenseParticipant[]
 }
 
 model ExpenseParticipant {
-  id              String   @id @default(cuid())
-  expenseId       String
-  memberId        String
+  id               String      @id @default(cuid())
+  expenseId        String
+  memberId         String
   shareAmountPaise Int
-  expense         Expense  @relation(fields: [expenseId], references: [id])
-  member          GroupMember @relation(fields: [memberId], references: [id])
+  expense          Expense     @relation(fields: [expenseId], references: [id])
+  member           GroupMember @relation(fields: [memberId], references: [id])
 
   @@unique([expenseId, memberId])
 }
 
 model Settlement {
-  id            String   @id @default(cuid())
-  groupId       String
-  fromMemberId  String
-  toMemberId    String
-  amountPaise   Int
-  note          String?
-  createdAt     DateTime @default(now())
-  group         Group    @relation(fields: [groupId], references: [id])
-  fromMember    GroupMember @relation("SettlementFrom", fields: [fromMemberId], references: [id])
-  toMember      GroupMember @relation("SettlementTo", fields: [toMemberId], references: [id])
+  id           String      @id @default(cuid())
+  groupId      String
+  fromMemberId String
+  toMemberId   String
+  amountPaise  Int
+  note         String?
+  createdAt    DateTime    @default(now())
+  group        Group       @relation(fields: [groupId], references: [id])
+  fromMember   GroupMember @relation("SettlementFrom", fields: [fromMemberId], references: [id])
+  toMember     GroupMember @relation("SettlementTo", fields: [toMemberId], references: [id])
 }
 
 model AuditLog {
   id          String   @id @default(cuid())
   adminUserId String
-  entity      String   // e.g. "TaxConfig", "PricingConfig", "GroupDiscountTier"
+  entity      String // e.g. "TaxConfig", "PricingConfig", "GroupDiscountTier"
   key         String
   oldValue    String?
   newValue    String
@@ -583,48 +690,52 @@ model AuditLog {
 }
 
 model ProductEvent {
-  id          String   @id @default(cuid())
-  type        String   // CALCULATOR_USED, GROUP_CREATED, INVITE_SENT, INVITE_ACCEPTED, EXPENSE_ADDED, CHECKOUT_STARTED, BOOKING_CONFIRMED
-  userId      String?
+  id           String   @id @default(cuid())
+  type         String // CALCULATOR_USED, GROUP_CREATED, INVITE_SENT, INVITE_ACCEPTED, EXPENSE_ADDED, CHECKOUT_STARTED, BOOKING_CONFIRMED
+  userId       String?
   metadataJson String?
-  createdAt   DateTime @default(now())
+  createdAt    DateTime @default(now())
 }
 
 model Payment {
-  id          String   @id @default(cuid())
-  bookingId   String
-  amount      Int
-  method      String   // UPI, CARD, NETBANKING, EMI
-  status      String   // SUCCESS, FAILED, PENDING
-  createdAt   DateTime @default(now())
-  booking     Booking  @relation(fields: [bookingId], references: [id])
+  id               String   @id @default(cuid())
+  bookingId        String
+  amount           Int
+  method           String // UPI, CARD, NETBANKING, EMI
+  status           String // SUCCESS, FAILED, PENDING
+  /// Payment gateway ids (Razorpay). gatewayPaymentId is unique so a webhook
+  /// for the same payment can never be applied twice.
+  gatewayOrderId   String?
+  gatewayPaymentId String?  @unique
+  createdAt        DateTime @default(now())
+  booking          Booking  @relation(fields: [bookingId], references: [id])
 }
 
 model Review {
-  id          String   @id @default(cuid())
-  tourId      String
-  name        String
-  rating      Int
-  text        String
-  travelDate  DateTime
-  verifiedBooking Boolean @default(false)
-  isSampleData Boolean @default(true)
-  photos      String?  // JSON string array of photo URLs (optional)
-  createdAt   DateTime @default(now())
-  tour        Tour     @relation(fields: [tourId], references: [id])
+  id              String   @id @default(cuid())
+  tourId          String
+  name            String
+  rating          Int
+  text            String
+  travelDate      DateTime
+  verifiedBooking Boolean  @default(false)
+  isSampleData    Boolean  @default(true)
+  photos          String? // JSON string array of photo URLs (optional)
+  createdAt       DateTime @default(now())
+  tour            Tour     @relation(fields: [tourId], references: [id])
 }
 
 model Lead {
-  id          String   @id @default(cuid())
-  userId      String?
-  name        String
-  phone       String
-  source      String   // WHATSAPP_BUTTON, CALLBACK_REQUEST, ENQUIRY_FORM
-  tourId      String?
-  message     String?
-  status      String   @default("NEW")
-  createdAt   DateTime @default(now())
-  user        User?    @relation(fields: [userId], references: [id])
+  id        String   @id @default(cuid())
+  userId    String?
+  name      String
+  phone     String
+  source    String // WHATSAPP_BUTTON, CALLBACK_REQUEST, ENQUIRY_FORM
+  tourId    String?
+  message   String?
+  status    String   @default("NEW")
+  createdAt DateTime @default(now())
+  user      User?    @relation(fields: [userId], references: [id])
 }
 
 model SupportRequest {
@@ -639,7 +750,7 @@ model SupportRequest {
 
 model OutboxMessage {
   id        String   @id @default(cuid())
-  channel   String   // EMAIL, SMS, WHATSAPP
+  channel   String // EMAIL, SMS, WHATSAPP
   toAddress String
   subject   String?
   body      String

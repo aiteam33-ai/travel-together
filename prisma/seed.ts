@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { backfillTravellers, writeTourDetailRows } from "./tour-rows";
 import { applySeatRecount, planSeatRecount } from "./seat-count";
 import { DEPARTURE_CITIES, DepartureCityCode } from "../lib/pricing/constants";
 import { tourPhoto, tourGallery } from "../lib/images";
@@ -791,6 +792,7 @@ async function main() {
         documentsNeeded: JSON.stringify(t.documentsNeeded),
       },
     });
+    await writeTourDetailRows(prisma, tour);
 
     const depCount = Math.max(3, Math.min(6, t.departureCount));
     for (let d = 0; d < depCount; d++) {
@@ -946,7 +948,7 @@ async function main() {
         userId: demoUser.id,
         tourId: t.id,
         departureId: departure.id,
-        status: stage === "TRIP_COMPLETED" ? "CONFIRMED" : paidFraction >= 1 ? "CONFIRMED" : "PARTIALLY_PAID",
+        status: stage === "TRIP_COMPLETED" ? "COMPLETED" : paidFraction >= 1 ? "PAID" : "PARTIALLY_PAID",
         travellersJson: JSON.stringify({
           counts: { adults: 2, childrenWithBed: 0, childrenWithoutBed: 0, infants: 0, rooms: 1, singleOccupancyRooms: 0 },
           details: [
@@ -1206,7 +1208,10 @@ async function addSystemFeedEntrySeed(groupId: string, text: string) {
 
 main()
   // Demo bookings above don't touch seat counts; derive them from bookings.
-  .then(async () => applySeatRecount(prisma, await planSeatRecount(prisma)))
+  .then(async () => {
+    await applySeatRecount(prisma, await planSeatRecount(prisma));
+    await backfillTravellers(prisma);
+  })
   .catch((e) => {
     console.error(e);
     process.exit(1);

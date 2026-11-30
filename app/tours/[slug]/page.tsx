@@ -58,14 +58,23 @@ export default async function TourDetailPage({ params }: { params: Promise<{ slu
   const tour = await getTourBySlug(slug);
   if (!tour) notFound();
 
-  const itinerary = parseJsonField<ItineraryDay[]>(tour.itinerary, []);
+  // Structured rows first (TourDay / TourImage / CancellationSlab); the old
+  // JSON columns are only a fallback for a tour that has no rows yet.
+  const itinerary: ItineraryDay[] = tour.days.length
+    ? tour.days.map((d) => ({ day: d.dayNumber, title: d.title, description: d.description }))
+    : parseJsonField<ItineraryDay[]>(tour.itinerary, []);
   const inclusions = parseJsonField<string[]>(tour.inclusions, []);
   const exclusions = parseJsonField<string[]>(tour.exclusions, []);
   const hotels = parseJsonField<Hotel[]>(tour.hotels, []);
   const faqs = parseJsonField<Faq[]>(tour.faqs, []);
-  const cancellation = parseJsonField<CancellationRule[]>(tour.cancellationPolicy, []);
+  const cancellation: CancellationRule[] = tour.cancellationSlabs.length
+    ? tour.cancellationSlabs.map((c) => ({ daysBefore: c.daysBefore, feePercent: c.feePercent }))
+    : parseJsonField<CancellationRule[]>(tour.cancellationPolicy, []);
   const documentsNeeded = parseJsonField<string[]>(tour.documentsNeeded, []);
-  const gallery = tour.gallery.split(",");
+  const heroImage = tour.images.find((i) => i.position === 0)?.url ?? tour.heroImage;
+  const gallery = tour.images.length
+    ? tour.images.filter((i) => i.position > 0).map((i) => i.url)
+    : tour.gallery.split(",");
   const gearList = tour.gearList ? parseJsonField<string[]>(tour.gearList, []) : [];
 
   const futureDepartures = tour.departures
@@ -80,7 +89,7 @@ export default async function TourDetailPage({ params }: { params: Promise<{ slu
     name: tour.title,
     description: tour.summary,
     url: tourUrl,
-    image: [tour.heroImage, ...gallery.filter(Boolean)],
+    image: [heroImage, ...gallery.filter(Boolean)],
     touristType: tour.tags.split(",").map((t) => TAG_LABELS[t]).filter(Boolean),
     itinerary: {
       "@type": "ItemList",
@@ -109,7 +118,7 @@ export default async function TourDetailPage({ params }: { params: Promise<{ slu
       <div id="overview" className="scroll-mt-[90px]">
         <div className="grid grid-cols-3 gap-2">
           <TourImage
-            src={tour.heroImage}
+            src={heroImage}
             alt={`${tour.title}, ${tour.durationDays}-day tour`}
             aspect="fill"
             containerClassName="col-span-2 h-80 overflow-hidden rounded-xl"

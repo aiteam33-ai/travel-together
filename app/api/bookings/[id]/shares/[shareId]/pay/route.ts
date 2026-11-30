@@ -45,7 +45,7 @@ async function settleBookingIfComplete(bookingId: string) {
     where: { id: bookingId },
     data: {
       amountPaid: paidTotal,
-      status: allSettled ? "CONFIRMED" : booking.status === "HELD" ? "PARTIALLY_PAID" : booking.status,
+      status: allSettled ? "PAID" : booking.status === "HELD" ? "PARTIALLY_PAID" : booking.status,
     },
   });
 }

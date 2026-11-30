@@ -52,7 +52,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       where: { id: booking.id },
       data: {
         amountPaid: newAmountPaid,
-        status: fullyPaid ? "CONFIRMED" : "PARTIALLY_PAID",
+        status: fullyPaid ? "PAID" : "PARTIALLY_PAID",
         holdExpiresAt: null,
       },
     });

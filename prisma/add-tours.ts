@@ -8,6 +8,7 @@
 // Safe to re-run: a tour whose slug already exists is skipped. No sample
 // reviews are created for these tours.
 import { PrismaClient } from "@prisma/client";
+import { writeTourDetailRows } from "./tour-rows";
 import { DEPARTURE_CITIES, DepartureCityCode } from "../lib/pricing/constants";
 import { tourPhotoUrl } from "../lib/tour-photos";
 import { EXTRA_TOURS, EXTRA_TOUR_PHOTOS } from "./tours-extra";
@@ -87,6 +88,7 @@ async function main() {
           documentsNeeded: JSON.stringify(t.documentsNeeded),
         },
       });
+      await writeTourDetailRows(tx, tour);
 
       // Same departure/pricing rules as prisma/seed.ts.
       const depCount = Math.max(3, Math.min(6, t.departureCount));

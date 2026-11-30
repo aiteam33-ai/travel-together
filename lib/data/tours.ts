@@ -295,6 +295,9 @@ export const getTourBySlug = cache(async (slug: string) => {
     include: {
       departures: { include: { cityPrices: true }, orderBy: { startDate: "asc" } },
       reviews: { orderBy: { createdAt: "desc" } },
+      days: { orderBy: { dayNumber: "asc" } },
+      images: { orderBy: { position: "asc" } },
+      cancellationSlabs: { orderBy: { daysBefore: "desc" } },
     },
   });
 });

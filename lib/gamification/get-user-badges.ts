@@ -11,7 +11,7 @@ export async function getUserBadges(userId: string): Promise<{ tripsCompleted: n
   ]);
 
   const tripsCompleted = bookings.filter((b) => b.trackerStage === "TRIP_COMPLETED").length;
-  const settledOrConfirmed = (b: (typeof bookings)[number]) => b.status === "CONFIRMED" || b.trackerStage === "TRIP_COMPLETED";
+  const settledOrConfirmed = (b: (typeof bookings)[number]) => b.status === "PAID" || b.status === "COMPLETED" || b.trackerStage === "TRIP_COMPLETED";
 
   const trekBookings = bookings.filter((b) => settledOrConfirmed(b) && b.tour.category === "TREK");
   const hasTrekBooking = trekBookings.length > 0;

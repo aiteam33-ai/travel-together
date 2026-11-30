@@ -31,7 +31,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const allShares = await prisma.bookingShare.findMany({ where: { bookingId: id } });
   const paidTotal = allShares.reduce((sum, s) => sum + s.amountPaise, 0);
-  await prisma.booking.update({ where: { id }, data: { amountPaid: paidTotal, status: "CONFIRMED" } });
+  await prisma.booking.update({ where: { id }, data: { amountPaid: paidTotal, status: "PAID" } });
 
   await addSystemFeedEntry(booking.groupId, `${user.name} covered the remaining shares for the trip.`);
 

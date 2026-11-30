@@ -40,6 +40,11 @@ export const getCurrentUser = cache(async () => {
 // while someone is already browsing, e.g., /account/*, can reach a subpage
 // with no guard having run at all. Every page that needs a logged-in user
 // should call this instead of asserting getCurrentUser()! non-null.
+/** Admin check — reads `role` (the old `isAdmin` flag is deprecated). */
+export function isAdminUser<T extends { role: string }>(user: T | null | undefined): user is T {
+  return user?.role === "ADMIN";
+}
+
 export async function requireUser() {
   const user = await getCurrentUser();
   if (!user) redirect("/");

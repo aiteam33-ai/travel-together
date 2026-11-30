@@ -75,6 +75,14 @@ export async function POST(req: NextRequest) {
         balanceDueDate: output.paymentSchedule?.balanceDueDate ? new Date(output.paymentSchedule.balanceDueDate) : null,
         holdExpiresAt,
         groupId: body.groupId,
+        travellers: {
+          create: body.travellerDetails.map((t) => ({
+            name: t.name,
+            age: t.age,
+            mealPreference: t.mealChoice,
+            idType: t.passportNumber ? "PASSPORT" : null,
+          })),
+        },
       },
     });
 

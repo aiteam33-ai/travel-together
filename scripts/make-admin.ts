@@ -13,7 +13,7 @@ async function main() {
     console.error(`No user found for ${identifier}. Log in once first, then run this script.`);
     process.exit(1);
   }
-  await prisma.user.update({ where: { id: user.id }, data: { isAdmin: true } });
+  await prisma.user.update({ where: { id: user.id }, data: { role: "ADMIN", isAdmin: true } });
   console.log(`${identifier} is now an admin.`);
 }
 

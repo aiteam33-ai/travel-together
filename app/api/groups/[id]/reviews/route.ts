@@ -24,7 +24,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const parsed = schema.safeParse(await req.json());
   if (!parsed.success) return NextResponse.json({ error: "Invalid review" }, { status: 400 });
 
-  const confirmedBooking = await prisma.booking.findFirst({ where: { groupId: id, status: "CONFIRMED" } });
+  const confirmedBooking = await prisma.booking.findFirst({ where: { groupId: id, status: { in: ["PAID", "COMPLETED"] } } });
 
   const review = await prisma.review.create({
     data: {
