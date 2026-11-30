@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 
 // A short, solid-color blur placeholder (not derived from the real photo —
@@ -19,6 +19,7 @@ export default function TourImage({
   imageClassName = "card-hover-image object-cover",
   fill = true,
   containerClassName,
+  deferUntilNear = false,
 }: {
   src: string;
   /** Descriptive alt text — never "illustrative placeholder photo". */
@@ -32,8 +33,28 @@ export default function TourImage({
   fill?: boolean;
   /** Extra classes for the wrapper — required when aspect="fill" to set the size. */
   containerClassName?: string;
+  /** Don't request the photo until it's within ~300px of the screen. Chrome's
+   * native lazy loading starts far earlier (a couple of screens away), which
+   * on long pages makes below-the-fold photos compete with the hero image. */
+  deferUntilNear?: boolean;
 }) {
   const [failed, setFailed] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [near, setNear] = useState(!deferUntilNear);
+  useEffect(() => {
+    if (near || !wrapperRef.current) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setNear(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "300px" },
+    );
+    io.observe(wrapperRef.current);
+    return () => io.disconnect();
+  }, [near]);
   const aspectClass = aspect === "card" ? "aspect-[4/5] md:aspect-[16/10]" : aspect === "hero" ? "aspect-[16/9]" : "";
 
   if (failed) {
@@ -49,8 +70,8 @@ export default function TourImage({
   }
 
   return (
-    <div className={`relative w-full ${aspectClass} ${containerClassName ?? ""}`}>
-      <Image
+    <div ref={wrapperRef} className={`relative w-full ${aspectClass} ${containerClassName ?? ""}`}>
+      {near && <Image
         src={src}
         alt={alt}
         fill={fill}
@@ -60,7 +81,7 @@ export default function TourImage({
         blurDataURL={BLUR_DATA_URL}
         className={imageClassName}
         onError={() => setFailed(true)}
-      />
+      />}
     </div>
   );
 }

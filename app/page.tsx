@@ -155,6 +155,8 @@ export default async function HomePage() {
                   cheapestPricePerPerson={departures[0].basePricePerPerson}
                   nextDates={departures.map((d) => d.startDate)}
                   departureOptions={departures.map((d) => ({ id: d.id, startDate: d.startDate, seatsLeft: d.seatsLeft }))}
+                  imageSizes="288px"
+                  deferImage
                 />
               </div>
             ))}
@@ -184,6 +186,7 @@ export default async function HomePage() {
                     alt=""
                     aspect="fill"
                     containerClassName="h-full"
+                    deferUntilNear
                     sizes="(max-width: 768px) 100vw, 50vw"
                     imageClassName="object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                   />
@@ -229,6 +232,7 @@ export default async function HomePage() {
                     alt=""
                     aspect="fill"
                     containerClassName="h-full"
+                    deferUntilNear
                     sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 240px"
                     imageClassName="object-cover transition-transform duration-700 ease-out group-hover:scale-110"
                   />
@@ -352,7 +356,7 @@ export default async function HomePage() {
         ) : (
           <div className="tilt-l relative mx-auto grid max-w-3xl gap-6 rounded-2xl border border-border bg-surface p-7 shadow-[var(--shadow-soft)] md:grid-cols-[1.4fr_1fr] md:p-10">
             {/* postage stamp */}
-            <span className="absolute right-5 top-5 flex h-16 w-14 flex-col items-center justify-center gap-0.5 rounded-sm border-2 border-dashed border-marigold text-marigold" aria-hidden="true">
+            <span className="absolute right-5 top-5 flex h-16 w-14 flex-col items-center justify-center gap-0.5 rounded-sm border-2 border-dashed border-marigold text-marigold-ink" aria-hidden="true">
               <Star size={18} />
               <span className="font-hand text-base leading-none">first!</span>
             </span>
@@ -448,7 +452,7 @@ export default async function HomePage() {
             &ldquo;Planning a trip with family shouldn&apos;t take a 200-message WhatsApp group and three phone calls just to
             find out the price.&rdquo;
           </p>
-          <p className="font-hand mt-3 text-2xl text-marigold">— so we fixed that</p>
+          <p className="font-hand mt-3 text-2xl text-marigold-ink">— so we fixed that</p>
           <h2 className="font-display mt-8 text-4xl font-semibold leading-[1.05] tracking-tight md:text-5xl">
             Your next trip is <Em>one tap</Em> away.
           </h2>

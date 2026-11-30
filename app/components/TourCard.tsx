@@ -32,6 +32,14 @@ interface TourCardProps {
   departureOptions?: DepartureOption[];
   /** Extra query for the tour link, e.g. "?city=PUNE". */
   linkQuery?: string;
+  /** Heading level for the title: 3 under a section h2 (default), 2 directly under the page h1. */
+  headingLevel?: 2 | 3;
+  /** `sizes` for the photo, e.g. "288px" in fixed-width carousels. */
+  imageSizes?: string;
+  /** Load the photo with high priority (the first card on a results page). */
+  imagePriority?: boolean;
+  /** Wait to request the photo until the card is near the screen. */
+  deferImage?: boolean;
 }
 
 export default function TourCard({
@@ -46,7 +54,12 @@ export default function TourCard({
   seatsLeft,
   departureOptions,
   linkQuery = "",
+  headingLevel = 3,
+  imageSizes,
+  imagePriority = false,
+  deferImage = false,
 }: TourCardProps) {
+  const Heading = headingLevel === 2 ? "h2" : "h3";
   const { t } = useLocale();
   const bookFrom = cheapestPricePerPerson ? bookingAmount(cheapestPricePerPerson) : null;
   const [selectedDeparture, setSelectedDeparture] = useState(0);
@@ -63,7 +76,13 @@ export default function TourCard({
     <article className="group card-hover relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-soft)] hover:border-accent/40 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent-strong has-[a:focus-visible]:ring-offset-2">
       <div className="relative overflow-hidden">
         <TiltImage className="relative overflow-hidden">
-          <TourImage src={heroImage} alt={`${title}, ${durationDays}-day tour`} />
+          <TourImage
+            src={heroImage}
+            alt={`${title}, ${durationDays}-day tour`}
+            priority={imagePriority}
+            deferUntilNear={deferImage && !imagePriority}
+            {...(imageSizes ? { sizes: imageSizes } : {})}
+          />
         </TiltImage>
         {activeSeatsLeft !== undefined && activeSeatsLeft <= 8 && (
           <div className="soft-pulse absolute left-3 top-3 z-10">
@@ -74,7 +93,7 @@ export default function TourCard({
       <div className="flex flex-1 flex-col gap-2 p-5">
         {/* Always two lines tall (clamped), so titles that wrap and titles
             that don't leave every card's price and button on the same line. */}
-        <h3 className="font-display line-clamp-2 min-h-[2lh] text-xl font-semibold leading-snug">
+        <Heading className="font-display line-clamp-2 min-h-[2lh] text-xl font-semibold leading-snug">
           <Link
             href={href}
             title={title}
@@ -82,7 +101,7 @@ export default function TourCard({
           >
             {title}
           </Link>
-        </h3>
+        </Heading>
         <p className="text-sm text-foreground-muted">{durationDays} days · {durationNights} nights</p>
 
         {departureOptions && departureOptions.length > 1 ? (

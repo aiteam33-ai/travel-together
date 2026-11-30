@@ -27,14 +27,19 @@ export default function TourPricePanel({
   tourTitle,
   isInternational,
   departures,
-  groupId,
 }: {
   tourId: string;
   tourTitle: string;
   isInternational: boolean;
   departures: DepartureOption[];
-  groupId?: string;
 }) {
+  // Read in the browser after mount (not with useSearchParams) so this panel
+  // still renders on the server when the tour page is pre-built.
+  const [groupId, setGroupId] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time read of ?groupId on mount
+    setGroupId(new URLSearchParams(window.location.search).get("groupId") ?? undefined);
+  }, []);
   const [panelOpen, setPanelOpen] = useState(false);
   const [output, setOutput] = useState<PricingEngineOutput | null>(null);
   const [adults, setAdults] = useState(2);

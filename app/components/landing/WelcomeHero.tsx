@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import SearchBar from "../SearchBar";
 import { usePrefersReducedMotion } from "@/lib/motion/reduced-motion";
 import { tourPhotoUrl } from "@/lib/tour-photos";
@@ -38,48 +39,90 @@ const SLIDES = [
   },
 ];
 
+// Whether to play background video at all: never for reduced motion, Data
+// Saver or slow connections — the poster photos carry the hero there.
+function videoAllowed(reduced: boolean): boolean {
+  if (reduced) return false;
+  const conn = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (conn?.saveData) return false;
+  if (conn?.effectiveType && /(^|-)2g|3g/.test(conn.effectiveType)) return false;
+  // Phones get the crossfading photos only — a background video isn't worth
+  // a mobile data plan, and it competes with the page for bandwidth.
+  if (!window.matchMedia("(min-width: 768px)").matches) return false;
+  return true;
+}
+
 export default function WelcomeHero() {
   const reduced = usePrefersReducedMotion();
   const [active, setActive] = useState(0);
-  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
+  // Video only starts after the page has finished loading (and the browser
+  // is idle), so the optimised poster image is what paints first — the
+  // largest contentful paint never waits on a video download.
+  const [videoReady, setVideoReady] = useState(false);
+  // The other slides' photos are fetched only once the page has loaded.
+  const [pageLoaded, setPageLoaded] = useState(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
 
   useEffect(() => {
-    if (reduced) return;
-    const video = videoRefs.current[active];
-    video?.play().catch(() => {}); // autoplay can be blocked until the first user gesture on some mobile browsers — fails silently, poster stays visible
-  }, [active, reduced]);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const onLoad = () => {
+      setPageLoaded(true);
+      if (videoAllowed(reduced)) timer = setTimeout(() => setVideoReady(true), 2500);
+    };
+    if (document.readyState === "complete") onLoad();
+    else window.addEventListener("load", onLoad, { once: true });
+    return () => {
+      window.removeEventListener("load", onLoad);
+      if (timer) clearTimeout(timer);
+    };
+  }, [reduced]);
 
   useEffect(() => {
-    if (reduced) return;
+    if (!videoReady) return;
+    videoRef.current?.play().catch(() => {}); // autoplay can be refused (e.g. Low Power Mode) — the poster stays visible
+  }, [active, videoReady]);
+
+  useEffect(() => {
+    if (reduced || !pageLoaded) return;
     const interval = setInterval(() => setActive((i) => (i + 1) % SLIDES.length), VIDEO_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [reduced]);
+  }, [reduced, pageLoaded]);
 
   return (
     <section className="relative -mx-6 -mt-8 overflow-hidden rounded-b-3xl md:rounded-b-[2.5rem]">
       <div className="relative min-h-[560px] w-full md:h-[640px]">
-        {/* Crossfading background video slides, each with a real-photo poster fallback */}
+        {/* Crossfading slides: an optimised photo for each (the first is the
+            page's priority image), plus one video for the active slide only,
+            mounted after the page has loaded. */}
         {SLIDES.map((slide, i) => (
           <div
             key={slide.video}
             className={`absolute inset-0 transition-opacity duration-[1500ms] ease-in-out ${i === active ? "opacity-100" : "opacity-0"}`}
             aria-hidden={i !== active}
           >
-            {reduced ? (
-              // eslint-disable-next-line @next/next/no-img-element -- static poster only, no motion, intentional plain <img>
-              <img src={slide.poster} alt="" className="h-full w-full object-cover" />
-            ) : (
+            {(i === 0 || pageLoaded) && (
+              <Image
+                src={slide.poster}
+                alt=""
+                fill
+                priority={i === 0}
+                fetchPriority={i === 0 ? "high" : "low"}
+                sizes="100vw"
+                quality={60}
+                className="object-cover"
+              />
+            )}
+            {videoReady && i === active && (
               <video
-                ref={(el) => {
-                  videoRefs.current[i] = el;
-                }}
-                className="h-full w-full object-cover"
+                key={slide.video}
+                ref={videoRef}
+                className="absolute inset-0 h-full w-full object-cover"
                 poster={slide.poster}
                 muted
                 loop
                 playsInline
-                autoPlay={i === 0}
-                preload="metadata"
+                autoPlay
+                preload="auto"
                 aria-hidden="true"
               >
                 {slide.webm && <source src={slide.webm} type="video/webm" />}
@@ -147,8 +190,10 @@ export default function WelcomeHero() {
               type="button"
               onClick={() => setActive(i)}
               aria-label={`Show ${slide.label} background`}
-              className={`h-1.5 rounded-full transition-all ${i === active ? "w-6 bg-white" : "w-1.5 bg-white/40"}`}
-            />
+              className="flex h-8 min-w-8 items-center justify-center"
+            >
+              <span className={`block h-1.5 rounded-full transition-all ${i === active ? "w-6 bg-white" : "w-1.5 bg-white/40"}`} />
+            </button>
           ))}
         </div>
       </div>

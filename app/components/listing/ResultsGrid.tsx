@@ -39,6 +39,8 @@ export default function ResultsGrid({ results, cardQuery = "" }: { results: Resu
               cheapestPricePerPerson={r.cheapestPricePerPerson}
               nextDates={r.nextDates.map((d) => new Date(d))}
               linkQuery={cardQuery}
+              headingLevel={2}
+              imagePriority={i === 0}
             />
           </motion.div>
         ))}

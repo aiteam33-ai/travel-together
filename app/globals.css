@@ -31,6 +31,9 @@
      accents, notes and highlights, never for body text. */
   --marigold: #e39b2d;
   --marigold-soft: #fcefd6;
+  /* Marigold for TEXT on light backgrounds (AA contrast); the bright
+     --marigold stays for strokes, icons and text on dark panels. */
+  --marigold-ink: #9a5807;
   --ink-soft: #2a2238;
   --accent-deep: #5b21b6;
 
@@ -71,6 +74,7 @@
   --color-danger-soft: var(--danger-soft);
   --color-marigold: var(--marigold);
   --color-marigold-soft: var(--marigold-soft);
+  --color-marigold-ink: var(--marigold-ink);
   --color-ink-soft: var(--ink-soft);
   --color-accent-deep: var(--accent-deep);
   --radius-token-sm: var(--radius-sm);
@@ -78,7 +82,7 @@
   --font-sans: var(--font-hind);
   /* Bricolage falls back to Hind for Devanagari glyphs it doesn't cover. */
   --font-heading: var(--font-bricolage), var(--font-hind);
-  --font-mono: var(--font-geist-mono);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-display: var(--font-fraunces), Georgia, serif;
   --font-hand: var(--font-caveat), "Segoe Print", cursive;
 }
@@ -102,6 +106,7 @@
   --danger-soft: #3a1f1f;
   --marigold: #f2b453;
   --marigold-soft: #3b2e1a;
+  --marigold-ink: #f2b453;
   --ink-soft: #0f0d15;
   --accent-deep: #3b2275;
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { Minus, Plus, Bookmark, Download, MessageCircle, ArrowRight } from "lucide-react";
 import PriceBreakdown from "./PriceBreakdown";
 import GroupSavingBar from "./GroupSavingBar";
@@ -48,27 +48,51 @@ export default function TripCostCalculator({
   defaultAdults?: number;
 }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
 
-  // A departureId in the URL only counts if it belongs to this tour.
-  const urlDeparture = searchParams.get("departureId");
-  const [departureId, setDepartureId] = useState(departures.some((d) => d.id === urlDeparture) ? urlDeparture! : departures[0]?.id ?? "");
-  const urlCity = searchParams.get("city");
-  const [city, setCity] = useState((DEPARTURE_CITIES as readonly string[]).includes(urlCity ?? "") ? urlCity! : "MUMBAI");
-  const [adults, setAdults] = useState(Math.max(1, num(searchParams.get("adults"), defaultAdults ?? 2)));
-  const [childrenWithBed, setChildrenWithBed] = useState(num(searchParams.get("cwb"), 0));
-  const [childrenWithoutBed, setChildrenWithoutBed] = useState(num(searchParams.get("cnb"), 0));
-  const [infants, setInfants] = useState(num(searchParams.get("infants"), 0));
-  const [rooms, setRooms] = useState(Math.max(1, num(searchParams.get("rooms"), 1)));
-  const [singleRooms, setSingleRooms] = useState(num(searchParams.get("singleRooms"), 0));
-  const [joiningMode, setJoiningMode] = useState(searchParams.get("mode") ?? "FLIGHT");
-  const [travelInsurance, setTravelInsurance] = useState(searchParams.get("insurance") === "1");
-  const [visaFees, setVisaFees] = useState(searchParams.get("visa") === "1");
-  const [spendPreset, setSpendPreset] = useState<"BUDGET" | "COMFORT" | "PREMIUM">(
-    (["BUDGET", "COMFORT", "PREMIUM"] as const).find((p) => p === searchParams.get("spend")) ?? "COMFORT",
-  );
-  const [couponCode, setCouponCode] = useState(searchParams.get("coupon") ?? "");
-  const amountDuePercentNow = num(searchParams.get("dueNow"), BOOKING_AMOUNT_PERCENT) === 100 ? 100 : BOOKING_AMOUNT_PERCENT;
+  // Renders with defaults on the server, then picks up a shared link's
+  // settings once mounted. (Reading them with useSearchParams would stop
+  // pre-built pages from rendering this calculator on the server at all —
+  // it popped in late and shifted the page.)
+  const [ready, setReady] = useState(false);
+  const [departureId, setDepartureId] = useState(departures[0]?.id ?? "");
+  const [city, setCity] = useState("MUMBAI");
+  const [adults, setAdults] = useState(Math.max(1, defaultAdults ?? 2));
+  const [childrenWithBed, setChildrenWithBed] = useState(0);
+  const [childrenWithoutBed, setChildrenWithoutBed] = useState(0);
+  const [infants, setInfants] = useState(0);
+  const [rooms, setRooms] = useState(1);
+  const [singleRooms, setSingleRooms] = useState(0);
+  const [joiningMode, setJoiningMode] = useState("FLIGHT");
+  const [travelInsurance, setTravelInsurance] = useState(false);
+  const [visaFees, setVisaFees] = useState(false);
+  const [spendPreset, setSpendPreset] = useState<"BUDGET" | "COMFORT" | "PREMIUM">("COMFORT");
+  const [couponCode, setCouponCode] = useState("");
+  const [amountDuePercentNow, setAmountDuePercentNow] = useState(BOOKING_AMOUNT_PERCENT);
+
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    /* eslint-disable react-hooks/set-state-in-effect -- one-time read of the shared link's settings on mount */
+    const dep = q.get("departureId");
+    if (dep && departures.some((d) => d.id === dep)) setDepartureId(dep);
+    const c = q.get("city");
+    if (c && (DEPARTURE_CITIES as readonly string[]).includes(c)) setCity(c);
+    if (q.has("adults")) setAdults(Math.max(1, num(q.get("adults"), 2)));
+    if (q.has("cwb")) setChildrenWithBed(num(q.get("cwb"), 0));
+    if (q.has("cnb")) setChildrenWithoutBed(num(q.get("cnb"), 0));
+    if (q.has("infants")) setInfants(num(q.get("infants"), 0));
+    if (q.has("rooms")) setRooms(Math.max(1, num(q.get("rooms"), 1)));
+    if (q.has("singleRooms")) setSingleRooms(num(q.get("singleRooms"), 0));
+    if (q.get("mode")) setJoiningMode(q.get("mode")!);
+    setTravelInsurance(q.get("insurance") === "1");
+    setVisaFees(q.get("visa") === "1");
+    const sp = (["BUDGET", "COMFORT", "PREMIUM"] as const).find((p) => p === q.get("spend"));
+    if (sp) setSpendPreset(sp);
+    if (q.get("coupon")) setCouponCode(q.get("coupon")!);
+    if (q.get("dueNow") === "100") setAmountDuePercentNow(100);
+    setReady(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [output, setOutput] = useState<PricingEngineOutput | null>(null);
   const [loading, setLoading] = useState(false);
@@ -89,7 +113,7 @@ export default function TripCostCalculator({
   };
 
   useEffect(() => {
-    if (!departureId) return;
+    if (!ready || !departureId) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- standard fetch-on-change pattern
     setLoading(true);
     setError(null);
@@ -141,7 +165,7 @@ export default function TripCostCalculator({
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [departureId, city, adults, childrenWithBed, childrenWithoutBed, infants, rooms, singleRooms, joiningMode, travelInsurance, visaFees, spendPreset, couponCode]);
+  }, [ready, departureId, city, adults, childrenWithBed, childrenWithoutBed, infants, rooms, singleRooms, joiningMode, travelInsurance, visaFees, spendPreset, couponCode]);
 
   async function saveQuote() {
     const res = await fetch("/api/calculations", {
@@ -291,6 +315,7 @@ export default function TripCostCalculator({
       </div>
 
       <div className="rounded-2xl border border-border bg-surface p-5 lg:sticky lg:top-24 lg:self-start">
+        <h2 className="sr-only">Your trip cost</h2>
         {loading && !output && (
           <div className="space-y-2" aria-busy="true" aria-label="Calculating">
             <div className="skeleton h-5 w-2/3" />

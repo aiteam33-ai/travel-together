@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BRAND, telHref } from "@/lib/brand";
@@ -23,7 +24,6 @@ export default function Header() {
   const { count: wishlistCount } = useWishlist();
   const { ids: compareIds } = useCompare();
   const { unreadCount } = useSocials();
-  const searchParams = useSearchParams();
   // The site's one login dialog. It opens only when someone asks to sign in:
   // the Login button, an action that needs an account (openLogin()), or a
   // direct visit to a login-only page (the server redirects that here with
@@ -31,23 +31,6 @@ export default function Header() {
   const [loginOpen, setLoginOpen] = useState(false);
   const [loginNext, setLoginNext] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (loading || searchParams.get("login") !== "1") return;
-    const next = safeNextPath(searchParams.get("next"));
-    // Strip the flag straight away so a refresh, Back, or a shared copy of
-    // this URL never pops the dialog up again on its own.
-    const url = new URL(window.location.href);
-    url.searchParams.delete("login");
-    url.searchParams.delete("next");
-    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
-    if (user) {
-      if (next) window.location.assign(next);
-      return;
-    }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- syncing to an external URL change, not derived render state
-    setLoginNext(next);
-    setLoginOpen(true);
-  }, [searchParams, loading, user]);
 
   useEffect(() => {
     const onOpen = (e: Event) => {
@@ -194,6 +177,16 @@ export default function Header() {
     {/* Outside <header> on purpose: the header's transform (it slides away
         on scroll) and backdrop blur would otherwise pin this fixed-position
         dialog to the header — half off-screen once you've scrolled. */}
+    {/* Only this tiny watcher reads the URL, in its own Suspense boundary, so
+        the header itself still renders on the server for pre-built pages. */}
+    <Suspense fallback={null}>
+      <LoginFromUrl
+        onOpen={(next) => {
+          setLoginNext(next);
+          setLoginOpen(true);
+        }}
+      />
+    </Suspense>
     {loginOpen && (
       <LoginModal
         onClose={() => setLoginOpen(false)}
@@ -202,4 +195,28 @@ export default function Header() {
     )}
     </>
   );
+}
+
+// Opens the login dialog when a login-only page redirects here with
+// ?login=1&next=<path> (works on client-side navigations too).
+function LoginFromUrl({ onOpen }: { onOpen: (next: string | null) => void }) {
+  const searchParams = useSearchParams();
+  const { user, loading } = useAuth();
+  useEffect(() => {
+    if (loading || searchParams.get("login") !== "1") return;
+    const next = safeNextPath(searchParams.get("next"));
+    // Strip the flag straight away so a refresh, Back, or a shared copy of
+    // this URL never pops the dialog up again on its own.
+    const url = new URL(window.location.href);
+    url.searchParams.delete("login");
+    url.searchParams.delete("next");
+    window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+    if (user) {
+      if (next) window.location.assign(next);
+      return;
+    }
+    onOpen(next);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, loading, user]);
+  return null;
 }

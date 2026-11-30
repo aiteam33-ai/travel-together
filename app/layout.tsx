@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
-import { Hind, Geist_Mono, Bricolage_Grotesque, Fraunces, Caveat } from "next/font/google";
+import { Hind, Bricolage_Grotesque, Fraunces, Caveat } from "next/font/google";
 import "./globals.css";
 import { BRAND } from "@/lib/brand";
 import { SITE_URL } from "@/lib/site";
@@ -22,8 +21,9 @@ import PageTransition from "./components/PageTransition";
 import { FloatingStackProvider } from "./components/floating/FloatingStackContext";
 import LenisProvider from "./components/motion/LenisProvider";
 
-const hind = Hind({ variable: "--font-hind", subsets: ["latin", "devanagari"], weight: ["400", "500", "600", "700"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// Body font. Only the Latin subset is preloaded; Devanagari glyphs still load
+// on demand (unicode-range) wherever Hindi text appears.
+const hind = Hind({ variable: "--font-hind", subsets: ["latin"], weight: ["400", "500", "600", "700"] });
 // Bold display font for headings (Phase 2 visual identity) — falls back to
 // Hind glyph-by-glyph for any Devanagari text, since Bricolage Grotesque has
 // no Hindi character set.
@@ -31,8 +31,11 @@ const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: [
 // Warm, slightly soft serif for big headlines (and its italic for the odd
 // emphasised word), plus a handwritten face used sparingly for little
 // margin notes — together they make the pages feel written by people.
-const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], style: ["normal", "italic"], weight: ["500", "600", "700"] });
-const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], weight: ["500", "700"] });
+// Kept to the weights actually used (Fraunces 600/700, Caveat 500) so fewer
+// files are preloaded. Both stay preloaded: the hero headline uses them, and
+// swapping them in late shifts the layout.
+const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], style: ["normal", "italic"], weight: ["600", "700"] });
+const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], weight: ["500"] });
 
 // Applies the user's saved theme before paint (no flash of the wrong theme).
 // Defaults to light — dark mode is opt-in via the toggle, not automatic from
@@ -86,7 +89,7 @@ const ORGANIZATION_LD = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${hind.variable} ${geistMono.variable} ${bricolage.variable} ${fraunces.variable} ${caveat.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${hind.variable} ${bricolage.variable} ${fraunces.variable} ${caveat.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_THEME_SCRIPT }} />
       </head>
@@ -108,9 +111,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                           static generation) rendering — a sitewide performance
                           cost paid on every route just for one chromeless page. */}
                       <TopLoadingBar />
-                      <Suspense fallback={null}>
-                        <Header />
-                      </Suspense>
+                      <Header />
                       <main id="main-content" className="mx-auto w-full max-w-[1440px] flex-1 px-6 py-8 pb-24 md:pb-8">
                         <PageTransition>{children}</PageTransition>
                       </main>

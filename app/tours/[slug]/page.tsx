@@ -1,4 +1,5 @@
 import TourImage from "@/app/components/TourImage";
+import { prisma } from "@/lib/db/client";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { getTourBySlug, parseJsonField, cheapestUpcomingPrice } from "@/lib/data/tours";
@@ -18,6 +19,15 @@ interface ItineraryDay { day: number; title: string; description: string }
 interface Hotel { city: string; name: string; rating: number }
 interface Faq { q: string; a: string }
 interface CancellationRule { daysBefore: number; feePercent: number }
+
+// Pre-built for every tour and refreshed every 60s (seat counts are live
+// inventory); checkout re-checks seats on the server before booking.
+export const revalidate = 60;
+
+export async function generateStaticParams() {
+  const tours = await prisma.tour.findMany({ select: { slug: true } });
+  return tours.map((t) => ({ slug: t.slug }));
+}
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -43,9 +53,8 @@ const TAG_LABELS: Record<string, string> = {
   TREK: "Trekkers",
 };
 
-export default async function TourDetailPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ groupId?: string }> }) {
+export default async function TourDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const { groupId } = await searchParams;
   const tour = await getTourBySlug(slug);
   if (!tour) notFound();
 
@@ -276,7 +285,7 @@ export default async function TourDetailPage({ params, searchParams }: { params:
         </div>
 
         <aside className="h-fit lg:sticky lg:top-[150px]">
-          <TourPricePanel tourId={tour.id} tourTitle={tour.title} isInternational={tour.isInternational} departures={futureDepartures} groupId={groupId} />
+          <TourPricePanel tourId={tour.id} tourTitle={tour.title} isInternational={tour.isInternational} departures={futureDepartures} />
         </aside>
       </div>
     </div>

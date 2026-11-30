@@ -14,7 +14,7 @@ export default function HandNote({
   arrow?: "left" | "down" | "none";
   tone?: "marigold" | "accent" | "white";
 }) {
-  const color = tone === "white" ? "text-white/90" : tone === "accent" ? "text-accent" : "text-marigold";
+  const color = tone === "white" ? "text-white/90" : tone === "accent" ? "text-accent" : "text-marigold-ink";
   return (
     <span className={`font-hand inline-flex items-center gap-1.5 text-xl leading-none md:text-2xl ${color} ${className}`}>
       {arrow === "left" && (

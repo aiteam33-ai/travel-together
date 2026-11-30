@@ -15,7 +15,7 @@ export default function FooterSignoff() {
         <p className="font-display text-4xl font-semibold leading-[1.05] tracking-tight md:text-6xl">
           Ready when <em className="italic text-accent">you</em> are.
         </p>
-        <p className="font-hand mt-3 text-2xl text-marigold">bring snacks, we&apos;ll bring the plan</p>
+        <p className="font-hand mt-3 text-2xl text-marigold-ink">bring snacks, we&apos;ll bring the plan</p>
       </div>
       <Link
         href="/tours"
