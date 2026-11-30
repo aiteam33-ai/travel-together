@@ -2,6 +2,8 @@
 const nextConfig = {
   /* config options here */
   images: {
+    // AVIF first (typically 20–30% smaller than WebP), WebP as fallback.
+    formats: ["image/avif", "image/webp"],
     dangerouslyAllowSVG: true,
     contentDispositionType: "inline",
     remotePatterns: [

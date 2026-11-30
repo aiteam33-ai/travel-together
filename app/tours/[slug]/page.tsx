@@ -126,6 +126,7 @@ export default async function TourDetailPage({ params }: { params: Promise<{ slu
                 aspect="fill"
                 containerClassName="h-[9.5rem] overflow-hidden rounded-xl"
                 imageClassName="object-cover"
+                sizes="(max-width: 768px) 33vw, 420px"
               />
             ))}
           </div>
