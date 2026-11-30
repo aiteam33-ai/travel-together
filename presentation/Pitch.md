@@ -64,7 +64,7 @@ Open **My Socials**.
 
 ### 4. The outcome (3:10–4:00), back on the homepage hero
 
-> "The result is a working, deployed product. It loads fast: 96 out of 100 on Google's mobile speed test, and
+> "The result is a working, deployed product. It loads fast: up to 99 out of 100 on Google's mobile speed test, and
 > 100 for accessibility, best practices and SEO. You can sign up, log in and log out; passwords are stored only
 > as salted hashes, with a lockout against guessing. The server never trusts prices from the browser, and secret
 > keys live only on the server. Checkout is wired to Razorpay and currently runs
@@ -164,13 +164,20 @@ real bookings, and sample reviews are never shown publicly.
 - Hindi.
 
 **How fast is it?**
-- Mobile PageSpeed: tours page 96, tour page 95, calculator 95.
+- Mobile PageSpeed: calculator 99, tours page 96 (measured after the redesign).
 - 100 for accessibility, best practices and SEO.
 - We trimmed about 55 KB of JavaScript and load the main image first.
 
 ---
 
 ## Backup Loom video (2–3 minutes)
+
+**A ready-made backup is already recorded:** `presentation/Parikrama-Walkthrough.mp4` (about 3 minutes,
+captioned, no sound). It's a real run-through of the live site: browse, filter, tour page, calculator with
+insurance and a coupon, sign-up, My Socials, log-out, a wrong password refused, and log-in. To use it on stage,
+either play the file directly, or go to loom.com → **New video → Upload a video** and keep that link open. If
+you'd rather have your own voice on it, record a Loom yourself following the shot list below.
+
 
 Record it in one take at 1280×720, with the browser at 100% zoom and notifications off.
 
