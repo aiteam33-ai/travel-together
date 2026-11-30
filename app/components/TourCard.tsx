@@ -93,7 +93,7 @@ export default function TourCard({
       <div className="flex flex-1 flex-col gap-2 p-5">
         {/* Always two lines tall (clamped), so titles that wrap and titles
             that don't leave every card's price and button on the same line. */}
-        <Heading className="font-display line-clamp-2 min-h-[2lh] text-xl font-semibold leading-snug">
+        <Heading className="font-display line-clamp-2 min-h-[2lh] text-xl font-extrabold leading-snug">
           <Link
             href={href}
             title={title}
@@ -137,7 +137,7 @@ export default function TourCard({
         <div className="mt-auto border-t border-border pt-3">
           {cheapestPricePerPerson ? (
             <>
-              <p className="font-display text-2xl font-semibold">{formatRupees(cheapestPricePerPerson)} <span className="font-sans text-xs font-normal text-foreground-muted">{t("price.perPerson")}</span></p>
+              <p className="font-display text-2xl font-extrabold">{formatRupees(cheapestPricePerPerson)} <span className="font-sans text-xs font-normal text-foreground-muted">{t("price.perPerson")}</span></p>
               {bookFrom && (
                 <p className="text-xs text-foreground-muted">
                   {t("price.bookFrom")} {formatRupees(bookFrom)} per person ({BOOKING_AMOUNT_PERCENT}%)

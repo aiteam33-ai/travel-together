@@ -10,32 +10,38 @@
    px margin or ad-hoc transition in a component.
    ====================================================== */
 :root {
-  /* Gen Z visual identity refresh (Phase 2) — a single punchy violet accent
-     on the same warm-sand base, chosen over the earlier teal for a bolder,
-     more premium-but-playful feel. --accent kept at ~4.6:1+ contrast on
-     --background (violet-800-ish on cream easily clears WCAG AA). */
-  --background: #f6f1e6;
-  --surface: #fffdf8;
+  /* Sunset identity: light sections on warm cream, dark sections on near-
+     black ink, and a sunset gradient (orange, pink, violet) as the accent.
+     The gradient is for big headings, glows and borders; text and buttons use
+     --accent, a deeper sunset pink that passes WCAG AA (4.7:1 on cream,
+     5:1 under white text). */
+  --background: #fff8f0;
+  --surface: #ffffff;
   --surface-raised: #ffffff;
-  --foreground: #1c2824;
-  --foreground-muted: #53625a;
-  --accent: #5b21b6;
-  --accent-strong: #4c1d95;
-  --accent-soft: #ede9fe;
-  --border: #e3dccb;
+  --foreground: #16131f;
+  --foreground-muted: #57536a;
+  --accent: #d9184f;
+  --accent-strong: #b3186a;
+  --accent-soft: #ffe6ee;
+  --border: #f0e2d6;
   --success: #2f7a4f;
   --success-soft: #e1f3e7;
   --danger: #b2402b;
   --danger-soft: #fae6e1;
-  /* Second, warm colour (marigold) next to the violet — used for hand-drawn
-     accents, notes and highlights, never for body text. */
-  --marigold: #e39b2d;
-  --marigold-soft: #fcefd6;
-  /* Marigold for TEXT on light backgrounds (AA contrast); the bright
-     --marigold stays for strokes, icons and text on dark panels. */
-  --marigold-ink: #9a5807;
-  --ink-soft: #2a2238;
-  --accent-deep: #5b21b6;
+  /* Sunset orange: strokes, icons, highlights and text on dark panels.
+     --marigold-ink is the AA-safe version for text on light backgrounds. */
+  --marigold: #ff7a18;
+  --marigold-soft: #ffeedd;
+  --marigold-ink: #c2410c;
+  --ink-soft: #0b0b14;
+  --accent-deep: #b620e0;
+
+  --sunset-1: #ff7a18;
+  --sunset-2: #ff3d6e;
+  --sunset-3: #b620e0;
+  --sunset: linear-gradient(100deg, var(--sunset-1) 0%, var(--sunset-2) 50%, var(--sunset-3) 100%);
+  --ink: #0b0b14;
+  --cream: #fff8f0;
 
   /* Spacing scale: 8 / 16 / 24 / 40 / 64 (rule 2) */
   --space-1: 8px;
@@ -44,11 +50,11 @@
   --space-4: 40px;
   --space-5: 64px;
 
-  --radius-sm: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 16px;
+  --radius-lg: 24px;
 
-  --shadow-soft: 0 2px 8px rgba(28, 40, 36, 0.08), 0 1px 2px rgba(28, 40, 36, 0.06);
-  --shadow-raised: 0 8px 24px rgba(28, 40, 36, 0.14), 0 2px 6px rgba(28, 40, 36, 0.08);
+  --shadow-soft: 0 10px 30px -12px rgba(22, 19, 31, 0.18), 0 2px 6px -2px rgba(22, 19, 31, 0.06);
+  --shadow-raised: 0 24px 48px -16px rgba(22, 19, 31, 0.28), 0 6px 14px -6px rgba(22, 19, 31, 0.1);
 
   --duration-micro: 150ms;
   --duration-small: 300ms;
@@ -79,11 +85,22 @@
   --color-accent-deep: var(--accent-deep);
   --radius-token-sm: var(--radius-sm);
   --radius-token-lg: var(--radius-lg);
-  --font-sans: var(--font-hind);
-  /* Bricolage falls back to Hind for Devanagari glyphs it doesn't cover. */
-  --font-heading: var(--font-bricolage), var(--font-hind);
+  --font-sans: var(--font-jakarta), "Noto Sans Devanagari", Arial, sans-serif;
+  --font-heading: var(--font-bricolage), var(--font-jakarta), sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --font-display: var(--font-fraunces), Georgia, serif;
+  /* Page and section titles: Bricolage Grotesque, big and bold. */
+  --font-display: var(--font-bricolage), var(--font-jakarta), sans-serif;
+  --color-ink: var(--ink);
+  --color-cream: var(--cream);
+  --color-sunset-1: var(--sunset-1);
+  --color-sunset-2: var(--sunset-2);
+  --color-sunset-3: var(--sunset-3);
+  /* Cards: rounded-xl and rounded-2xl render as rounded-3xl (24px). */
+  --radius-xl: 1.5rem;
+  --radius-2xl: 1.5rem;
+  --shadow-sm: var(--shadow-soft);
+  --shadow-md: var(--shadow-soft);
+  --shadow-lg: var(--shadow-raised);
   --font-hand: var(--font-caveat), "Segoe Print", cursive;
 }
 
@@ -91,24 +108,24 @@
    .dark to <html> (see the no-flash script in app/layout.tsx). Light stays
    the default per the "parents/senior travellers too" audience. */
 :root.dark {
-  --background: #15131c;
-  --surface: #1d1a26;
-  --surface-raised: #252131;
-  --foreground: #f2eef9;
-  --foreground-muted: #b4aec4;
-  --accent: #a78bfa;
-  --accent-strong: #c4b5fd;
-  --accent-soft: #352c4a;
-  --border: #352f44;
+  --background: #0b0b14;
+  --surface: #14131f;
+  --surface-raised: #1c1a29;
+  --foreground: #f5f2fa;
+  --foreground-muted: #b5b0c6;
+  --accent: #ff4f7b;
+  --accent-strong: #ff7a18;
+  --accent-soft: #3a1626;
+  --border: #2a2738;
   --success: #4ade80;
   --success-soft: #1c3a2a;
   --danger: #f87171;
   --danger-soft: #3a1f1f;
-  --marigold: #f2b453;
-  --marigold-soft: #3b2e1a;
-  --marigold-ink: #f2b453;
-  --ink-soft: #0f0d15;
-  --accent-deep: #3b2275;
+  --marigold: #ff8a33;
+  --marigold-soft: #3b2414;
+  --marigold-ink: #ff8a33;
+  --ink-soft: #07070d;
+  --accent-deep: #7a1596;
 }
 
 html {
@@ -120,7 +137,7 @@ body {
   /* Faint paper grain so the page doesn't read as a flat digital fill. */
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   color: var(--foreground);
-  font-family: var(--font-hind), "Noto Sans Devanagari", Arial, Helvetica, sans-serif;
+  font-family: var(--font-jakarta), "Noto Sans Devanagari", Arial, Helvetica, sans-serif;
 }
 
 /* Hindi needs more line-height than English; set generously everywhere so
@@ -129,7 +146,7 @@ body {
   line-height: 1.6;
 }
 
-main, h1, h2, h3, p, button, a, input, select, textarea {
+main, h3, p, button, a, input, select, textarea {
   line-height: 1.5;
 }
 :lang(hi) main, :lang(hi) h1, :lang(hi) h2, :lang(hi) h3, :lang(hi) p, :lang(hi) button, :lang(hi) a {
@@ -376,3 +393,132 @@ main, h1, h2, h3, p, button, a, input, select, textarea {
   .anim-panel-in { animation-name: anim-slide-in-right; }
 }
 .anim-reveal-line { animation: anim-reveal-line 600ms cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+
+/* ======================================================
+   Sunset look: shared pieces (appearance only)
+   ====================================================== */
+
+/* Headings: Bricolage, bold and tight (in the base layer, so a
+   heading's own Tailwind classes still win). */
+@layer base {
+  h1, h2 {
+    line-height: 1.1;
+    letter-spacing: -0.025em;
+  }
+  .font-display {
+    letter-spacing: -0.025em;
+  }
+}
+
+/* Buttons and button-like links are pills. */
+button.rounded-md, a.rounded-md, button.rounded-lg, a.rounded-lg, button.rounded-xl, a.rounded-xl {
+  border-radius: 9999px;
+}
+
+.bg-sunset { background-image: var(--sunset); }
+
+/* Gradient text. The animated variant fades a second copy with a shifted
+   gradient in and out over it (opacity only, no background animation). */
+.text-sunset {
+  background-image: var(--sunset);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.text-sunset-animated {
+  position: relative;
+  display: inline-block;
+}
+.text-sunset-animated::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(100deg, var(--sunset-3) 0%, var(--sunset-2) 45%, var(--sunset-1) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: sunset-swap 4s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes sunset-swap { from { opacity: 0; } to { opacity: 1; } }
+
+/* Word-by-word heading reveal. */
+@keyframes word-in {
+  from { opacity: 0; transform: translateY(0.4em); }
+  to { opacity: 1; transform: none; }
+}
+.word-in {
+  display: inline-block;
+  animation: word-in 550ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Aurora glow: big blurred sunset blobs drifting slowly (transform only). */
+.aurora {
+  position: absolute;
+  inset: -20% -10%;
+  pointer-events: none;
+  overflow: hidden;
+}
+.aurora > span {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(70px);
+  opacity: 0.38;
+  will-change: transform;
+}
+.aurora > span:nth-child(1) { left: 0%; top: 25%; width: 55%; height: 45%; background: var(--sunset-1); animation: aurora-a 18s ease-in-out infinite alternate; }
+.aurora > span:nth-child(2) { left: 30%; top: 10%; width: 50%; height: 50%; background: var(--sunset-2); animation: aurora-b 22s ease-in-out infinite alternate; }
+.aurora > span:nth-child(3) { left: 55%; top: 30%; width: 45%; height: 45%; background: var(--sunset-3); animation: aurora-c 26s ease-in-out infinite alternate; }
+@keyframes aurora-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(18%, -10%, 0) scale(1.15); } }
+@keyframes aurora-b { from { transform: translate3d(0, 0, 0) rotate(0deg); } to { transform: translate3d(-15%, 12%, 0) rotate(25deg); } }
+@keyframes aurora-c { from { transform: translate3d(0, 0, 0) scale(1.1); } to { transform: translate3d(-20%, -8%, 0) scale(0.9); } }
+@media (max-width: 767px) {
+  .aurora > span { filter: blur(40px); opacity: 0.32; }
+}
+
+/* Shimmer button: dark pill with a sunset edge and a light sweep. */
+.shimmer-btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: var(--ink);
+  color: #fff;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 10px 30px -8px rgba(255, 61, 110, 0.55);
+}
+.shimmer-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: var(--sunset);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.shimmer-btn::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 45%;
+  z-index: -1;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-120%) skewX(-20deg);
+  animation: shimmer-sweep 3.2s ease-in-out infinite;
+}
+@keyframes shimmer-sweep {
+  0%, 35% { transform: translateX(-120%) skewX(-20deg); }
+  75%, 100% { transform: translateX(330%) skewX(-20deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .text-sunset-animated::after, .aurora > span, .shimmer-btn::after, .word-in {
+    animation: none;
+  }
+}

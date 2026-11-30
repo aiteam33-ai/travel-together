@@ -82,7 +82,7 @@ const SAMPLE_RECEIPT: [string, string][] = [
 
 // Italic serif emphasis for one word in a heading.
 function Em({ children }: { children: React.ReactNode }) {
-  return <em className="font-display italic text-accent">{children}</em>;
+  return <em className="not-italic text-sunset">{children}</em>;
 }
 
 export default async function HomePage() {
@@ -194,7 +194,7 @@ export default async function HomePage() {
                 <span className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" aria-hidden="true" />
                 <span className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-3 p-4 text-white md:p-5">
                   <span>
-                    <span className={`font-display block font-semibold leading-tight ${region === "NORTH" ? "text-3xl md:text-4xl" : "text-xl md:text-2xl"}`}>
+                    <span className={`font-display block font-extrabold leading-tight ${region === "NORTH" ? "text-3xl md:text-4xl" : "text-xl md:text-2xl"}`}>
                       {REGION_LABEL[region]}
                     </span>
                     <span className="mt-1 block text-xs text-white/85 md:text-sm">{REGION_BLURB[region]}</span>
@@ -239,7 +239,7 @@ export default async function HomePage() {
                 )}
                 <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" aria-hidden="true" />
                 <span className="absolute inset-x-0 bottom-0 p-4 text-white">
-                  <span className="font-display block text-xl font-semibold leading-tight">{copy.label}</span>
+                  <span className="font-display block text-xl font-extrabold leading-tight">{copy.label}</span>
                   <span className="mt-0.5 block text-xs text-white/80">{copy.hint}</span>
                 </span>
               </Link>
@@ -269,7 +269,7 @@ export default async function HomePage() {
                 </span>
               </span>
               <span>
-                <span className="font-display block text-xl font-semibold leading-snug">{title}</span>
+                <span className="font-display block text-xl font-extrabold leading-snug">{title}</span>
                 <span className="mt-1 block leading-relaxed text-foreground-muted">{body}</span>
               </span>
             </li>
@@ -284,8 +284,8 @@ export default async function HomePage() {
         <div className="relative grid items-center gap-10 md:grid-cols-[1.3fr_1fr]">
           <div>
             <p className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-white/80">Trip cost calculator</p>
-            <h2 className="font-display mt-3 text-3xl font-semibold leading-[1.1] md:text-5xl">
-              The whole trip cost. <em className="italic text-marigold">Before</em> you call anyone.
+            <h2 className="font-display mt-3 text-3xl font-extrabold leading-[1.1] md:text-5xl">
+              The whole trip cost. <em className="not-italic text-sunset">Before</em> you call anyone.
             </h2>
             <p className="mt-4 max-w-xl leading-relaxed text-white/90 md:text-lg">
               You know how it goes: the ad says ₹19,999, then come the taxes, transfers and &ldquo;extras&rdquo;. Here you
@@ -314,7 +314,7 @@ export default async function HomePage() {
             <div className="my-4 border-t border-dashed border-border" />
             <div className="flex items-baseline justify-between">
               <span className="font-semibold">You pay</span>
-              <span className="font-display text-2xl font-semibold tabular-nums">₹68,400</span>
+              <span className="font-display text-2xl font-extrabold tabular-nums">₹68,400</span>
             </div>
             <p className="mt-2 text-xs text-foreground-muted">That&apos;s it. No surprises at the end.</p>
           </div>
@@ -362,7 +362,7 @@ export default async function HomePage() {
             </span>
             <div className="pr-16 md:border-r md:border-dashed md:border-border md:pr-8">
               <p className="font-hand text-3xl text-accent">Wish you were here…</p>
-              <p className="font-display mt-3 text-2xl font-semibold leading-snug">Your postcard could be the first one on this wall.</p>
+              <p className="font-display mt-3 text-2xl font-extrabold leading-snug">Your postcard could be the first one on this wall.</p>
               <p className="mt-3 text-sm leading-relaxed text-foreground-muted">
                 We only show reviews from real travellers. Take a trip with us, then tell everyone how it went.
               </p>
@@ -422,7 +422,7 @@ export default async function HomePage() {
             <div key={item.q} className={`${NOTE_STYLE[i].tilt} relative rounded-2xl ${NOTE_STYLE[i].tone} p-7 pt-9 shadow-[var(--shadow-soft)]`}>
               {/* a strip of tape holding the note down */}
               <span className="absolute -top-3 left-1/2 h-6 w-24 -translate-x-1/2 rotate-[-3deg] rounded-sm bg-white/70 shadow-sm" aria-hidden="true" />
-              <h3 className="font-display text-xl font-semibold leading-snug">{item.q}</h3>
+              <h3 className="font-display text-xl font-extrabold leading-snug">{item.q}</h3>
               <p className="mt-3 leading-relaxed text-foreground-muted">{item.a}</p>
             </div>
           ))}
@@ -453,7 +453,7 @@ export default async function HomePage() {
             find out the price.&rdquo;
           </p>
           <p className="font-hand mt-3 text-2xl text-marigold-ink">— so we fixed that</p>
-          <h2 className="font-display mt-8 text-4xl font-semibold leading-[1.05] tracking-tight md:text-5xl">
+          <h2 className="font-display mt-8 text-4xl font-extrabold leading-[1.05] tracking-tight md:text-5xl">
             Your next trip is <Em>one tap</Em> away.
           </h2>
           <div className="mt-7 flex flex-wrap justify-center gap-3">

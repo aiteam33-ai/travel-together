@@ -28,7 +28,7 @@ export default function SectionHeading({
         <p className={`font-heading text-xs font-bold uppercase tracking-[0.2em] ${inverted ? "text-white/80" : "text-accent"}`}>
           {eyebrow}
         </p>
-        <h2 className="font-display mt-2 text-3xl font-semibold leading-[1.1] tracking-tight md:text-[2.6rem]">{title}</h2>
+        <h2 className="font-display mt-2 text-3xl font-extrabold leading-[1.1] tracking-tight md:text-[2.6rem]">{title}</h2>
         {subtitle && (
           <p className={`mt-3 text-base leading-relaxed md:text-lg ${inverted ? "text-white/85" : "text-foreground-muted"}`}>{subtitle}</p>
         )}

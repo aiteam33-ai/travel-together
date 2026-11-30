@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Hind, Bricolage_Grotesque, Fraunces, Caveat } from "next/font/google";
+import { Plus_Jakarta_Sans, Bricolage_Grotesque, Caveat } from "next/font/google";
 import "./globals.css";
 import { BRAND } from "@/lib/brand";
 import { SITE_URL } from "@/lib/site";
@@ -21,22 +21,14 @@ import PageTransition from "./components/PageTransition";
 import { FloatingStackProvider } from "./components/floating/FloatingStackContext";
 import LenisProvider from "./components/motion/LenisProvider";
 
-// Body font. Only the Latin subset is preloaded; Devanagari glyphs still load
-// on demand (unicode-range) wherever Hindi text appears.
-// Not preloaded (swaps in with a size-matched fallback, so no layout shift):
-// preloading every font file put ~250 KB ahead of the main image on phones.
-const hind = Hind({ variable: "--font-hind", subsets: ["latin"], weight: ["400", "500", "600", "700"], preload: false });
-// Bold display font for headings (Phase 2 visual identity) — falls back to
-// Hind glyph-by-glyph for any Devanagari text, since Bricolage Grotesque has
-// no Hindi character set.
-const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], weight: ["600", "700", "800"], preload: false });
-// Warm, slightly soft serif for big headlines (and its italic for the odd
-// emphasised word), plus a handwritten face used sparingly for little
-// margin notes — together they make the pages feel written by people.
-// Kept to the weights actually used (Fraunces 600/700, Caveat 500) so fewer
-// files are preloaded. Both stay preloaded: the hero headline uses them, and
-// swapping them in late shifts the layout.
-const fraunces = Fraunces({ variable: "--font-fraunces", subsets: ["latin"], style: ["normal", "italic"], weight: ["600", "700"] });
+// Body font: Plus Jakarta Sans. Not preloaded (it swaps in with a
+// size-matched fallback, so no layout shift) to keep the main image first.
+// Devanagari falls back to Noto Sans Devanagari.
+const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"], weight: ["400", "500", "600", "700"], preload: false });
+// Headings: Bricolage Grotesque, big and bold. Preloaded because the hero
+// headline uses it and a late swap would shift the layout.
+const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], weight: ["600", "700", "800"] });
+// Handwritten face for the occasional margin note.
 const caveat = Caveat({ variable: "--font-caveat", subsets: ["latin"], weight: ["500"] });
 
 // Applies the user's saved theme before paint (no flash of the wrong theme).
@@ -91,7 +83,7 @@ const ORGANIZATION_LD = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${hind.variable} ${bricolage.variable} ${fraunces.variable} ${caveat.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${jakarta.variable} ${bricolage.variable} ${caveat.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: NO_FLASH_THEME_SCRIPT }} />
       </head>

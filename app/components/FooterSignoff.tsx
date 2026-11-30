@@ -12,8 +12,8 @@ export default function FooterSignoff() {
   return (
     <div className="mx-auto flex max-w-[1440px] flex-col gap-6 border-b border-border px-6 py-12 md:flex-row md:items-end md:justify-between md:py-16">
       <div>
-        <p className="font-display text-4xl font-semibold leading-[1.05] tracking-tight md:text-6xl">
-          Ready when <em className="italic text-accent">you</em> are.
+        <p className="font-display text-4xl font-extrabold leading-[1.05] tracking-tight md:text-6xl">
+          Ready when <em className="not-italic text-sunset">you</em> are.
         </p>
         <p className="font-hand mt-3 text-2xl text-marigold-ink">bring snacks, we&apos;ll bring the plan</p>
       </div>

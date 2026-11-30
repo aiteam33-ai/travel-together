@@ -5,7 +5,6 @@ import Image from "next/image";
 import SearchBar from "../SearchBar";
 import { usePrefersReducedMotion } from "@/lib/motion/reduced-motion";
 import { tourPhotoUrl } from "@/lib/tour-photos";
-import RevealLines from "../animations/RevealLines";
 import RollButton from "../animations/RollButton";
 import Scribble from "../ui/Scribble";
 import HandNote from "../ui/HandNote";
@@ -89,7 +88,7 @@ export default function WelcomeHero() {
   }, [reduced, pageLoaded]);
 
   return (
-    <section className="relative -mx-6 -mt-8 overflow-hidden rounded-b-3xl md:rounded-b-[2.5rem]">
+    <section className="relative -mx-6 -mt-8 overflow-hidden rounded-b-[2rem] bg-ink md:rounded-b-[3rem]">
       <div className="relative min-h-[560px] w-full md:h-[640px]">
         {/* Crossfading slides: an optimised photo for each (the first is the
             page's priority image), plus one video for the active slide only,
@@ -131,29 +130,38 @@ export default function WelcomeHero() {
           </div>
         ))}
 
-        {/* Drifting colour orbs for extra depth/creativity over the video */}
-        <div className={`absolute -left-20 -top-20 h-72 w-72 rounded-full bg-accent/30 blur-3xl ${reduced ? "" : "hero-orb"}`} aria-hidden="true" />
-        <div
-          className={`absolute -right-24 bottom-0 h-80 w-80 rounded-full bg-white/20 blur-3xl ${reduced ? "" : "hero-orb"}`}
-          style={{ animationDelay: "-7s" }}
-          aria-hidden="true"
-        />
-
-        {/* Legibility gradient */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/35 to-black/10" aria-hidden="true" />
+        {/* Dark gradient overlay: keeps white text readable on any frame. */}
+        <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/60 to-ink/25" aria-hidden="true" />
+        <div className="absolute inset-0 bg-gradient-to-r from-ink/70 via-ink/20 to-transparent" aria-hidden="true" />
 
         {/* Foreground content */}
         <div className="relative flex min-h-full flex-col justify-end gap-6 p-6 pb-10 text-white md:h-full md:justify-center md:p-14">
-          <div data-intro="headline">
-            <p className="font-heading text-sm font-bold uppercase tracking-[0.2em] text-white/90">Travel, together</p>
-            <RevealLines
-              as="h1"
-              className="font-display mt-3 max-w-3xl text-[2.6rem] font-semibold leading-[1.05] tracking-tight drop-shadow-sm md:text-7xl"
-              lines={[
-                "Go somewhere,",
-                <Scribble key="together"><em className="italic">together.</em></Scribble>,
-              ]}
-            />
+          <div data-intro="headline" className="relative isolate">
+            {/* Aurora glow behind the heading (blurred sunset light, drifting slowly). */}
+            <div className="aurora -z-10" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </div>
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1 font-heading text-xs font-bold uppercase tracking-[0.2em] text-white/90 backdrop-blur">
+              <span className="h-1.5 w-1.5 rounded-full bg-sunset" aria-hidden="true" />
+              Travel, together
+            </p>
+            <h1 className="font-display mt-4 max-w-3xl text-[2.9rem] font-extrabold leading-[1] tracking-tight md:text-[5.5rem]">
+              <span className="block">
+                <span className="word-in" style={{ animationDelay: "80ms" }}>Go</span>{" "}
+                <span className="word-in" style={{ animationDelay: "200ms" }}>somewhere,</span>
+              </span>
+              <span className="block">
+                <span className="word-in" style={{ animationDelay: "340ms" }}>
+                  <Scribble>
+                    <span className="text-sunset text-sunset-animated pb-[0.08em]" data-text="together.">
+                      together.
+                    </span>
+                  </Scribble>
+                </span>
+              </span>
+            </h1>
             <HandNote tone="white" arrow="none" className="mt-3 -rotate-2">we&apos;ll handle the boring bits</HandNote>
             <p className="mt-4 max-w-xl text-base leading-relaxed text-white/90 md:text-lg">
               Treks, tours and pilgrimages across India and beyond. Pick a trip, bring your people, and see the whole
@@ -164,13 +172,13 @@ export default function WelcomeHero() {
           <div className="flex flex-wrap gap-3" data-intro="cta">
             <RollButton
               href="/tours"
-              className="min-h-12 rounded-full bg-white px-6 py-3 text-sm font-semibold text-ink-soft press-feedback hover:bg-white/90"
+              className="shimmer-btn min-h-12 rounded-full px-7 py-3 text-sm font-bold press-feedback"
             >
               Find your trip
             </RollButton>
             <RollButton
               href="/my-socials"
-              className="min-h-12 rounded-full border border-white/60 bg-white/10 px-6 py-3 text-sm font-semibold text-white backdrop-blur press-feedback hover:bg-white/20"
+              className="min-h-12 rounded-full border border-white/30 bg-white/10 px-7 py-3 text-sm font-bold text-white backdrop-blur press-feedback hover:bg-white/20"
             >
               Plan with your group
             </RollButton>

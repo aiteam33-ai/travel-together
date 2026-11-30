@@ -33,8 +33,8 @@ export default async function TripCostCalculatorPage({
   return (
     <div>
       <p className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-accent">Trip cost calculator</p>
-      <h1 className="font-display mt-2 text-3xl font-semibold tracking-tight md:text-4xl">
-        The whole trip cost, <em className="italic text-accent">before</em> you call anyone
+      <h1 className="font-display mt-2 text-3xl font-extrabold tracking-tight md:text-4xl">
+        The whole trip cost, <em className="not-italic text-sunset">before</em> you call anyone
       </h1>
       <p className="mt-3 max-w-2xl text-foreground-muted">
         Pick a tour, set who&apos;s going and where you&apos;re leaving from. Every figure updates as you go — taxes,

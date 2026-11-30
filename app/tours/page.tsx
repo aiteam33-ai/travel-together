@@ -51,7 +51,7 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
         {trekFacets && <TreksByCategories facets={trekFacets} />}
 
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h1 id="results-heading" className="font-display text-2xl font-semibold tracking-tight md:text-3xl" aria-live="polite">
+          <h1 id="results-heading" className="font-display text-2xl font-extrabold tracking-tight md:text-3xl" aria-live="polite">
             {results.length} {results.length === 1 ? "tour" : "tours"} found
           </h1>
           <SortSelect />
@@ -82,7 +82,7 @@ export default async function ToursPage({ searchParams }: { searchParams: Promis
             <span className="flex h-14 w-14 items-center justify-center rounded-full bg-accent-soft text-accent">
               <SearchX size={26} aria-hidden="true" />
             </span>
-            <p className="font-display mt-4 text-2xl font-semibold">No tours match all of that</p>
+            <p className="font-display mt-4 text-2xl font-extrabold">No tours match all of that</p>
             <p className="mt-2 max-w-md text-foreground-muted">
               Try removing a filter above, widening your budget, or picking a different duration.
             </p>

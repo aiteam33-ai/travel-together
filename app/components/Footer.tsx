@@ -10,7 +10,7 @@ export default function Footer() {
       <FooterSignoff />
       <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-8 px-6 py-10 md:grid-cols-4">
         <div>
-          <p className="font-display text-2xl font-semibold text-accent">{BRAND.shortName}</p>
+          <p className="font-display text-2xl font-extrabold text-accent">{BRAND.shortName}</p>
           <p className="mt-2 text-sm text-foreground-muted">{BRAND.tagline}</p>
           {BRAND.supportPhone && (
             <a href={telHref(BRAND.supportPhone)} className="mt-3 block text-sm hover:text-accent">{BRAND.supportPhone}</a>

@@ -20,8 +20,8 @@ export default function MySocialsTeaser() {
       <div className="relative flex flex-col gap-8 md:flex-row md:items-center md:justify-between">
         <div className="max-w-xl">
           <p className="font-heading text-xs font-bold uppercase tracking-[0.18em] text-accent">My Socials</p>
-          <h2 className="font-display mt-2 text-3xl font-semibold leading-[1.1] md:text-[2.6rem]">
-            Planning with people? There&apos;s a <em className="italic text-accent">better</em> way.
+          <h2 className="font-display mt-2 text-3xl font-extrabold leading-[1.1] md:text-[2.6rem]">
+            Planning with people? There&apos;s a <em className="not-italic text-sunset">better</em> way.
           </h2>
           <p className="mt-3 leading-relaxed text-foreground-muted">
             Swap the scattered WhatsApp group and spreadsheet for one place to chat, vote, split costs and stay

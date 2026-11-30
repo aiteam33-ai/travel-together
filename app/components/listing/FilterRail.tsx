@@ -177,7 +177,7 @@ export default function FilterRail({ sp, activeCount }: { sp: ListingParams; act
               className="anim-panel-in fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-2xl bg-surface-raised p-5 lg:hidden"
             >
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="font-display text-xl font-semibold">Filters</h2>
+                <h2 className="font-display text-xl font-extrabold">Filters</h2>
                 <button type="button" onClick={() => setSheetOpen(false)} aria-label="Close filters" className="flex min-h-11 min-w-11 items-center justify-center">
                   <X size={20} />
                 </button>
