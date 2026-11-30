@@ -69,6 +69,36 @@ export async function getFastFillingDeparturesByTour(limit = 6, international?: 
     .map((list) => ({ tour: list[0].tour, departures: list }));
 }
 
+// The next departures that still have seats, one card per tour (up to
+// `datesPerTour` dates each), soonest first. Unlike the fast-filling list
+// this never depends on seats being scarce, so the homepage row always has
+// something true to show; cards add an "Only X left" badge only when a date
+// really is down to its last few seats.
+export async function getLeavingSoonByTour(limit = 6, international?: boolean, datesPerTour = 3) {
+  const departures = await prisma.departure.findMany({
+    where: {
+      startDate: { gte: new Date() },
+      ...(international !== undefined ? { tour: { isInternational: international } } : {}),
+    },
+    include: { tour: true },
+    orderBy: { startDate: "asc" },
+    take: 200,
+  });
+
+  const byTour = new Map<string, (typeof departures[number] & { seatsLeft: number })[]>();
+  for (const d of departures) {
+    const seatsLeft = d.totalSeats - d.seatsBooked;
+    if (seatsLeft <= 0) continue;
+    const list = byTour.get(d.tourId) ?? [];
+    if (list.length < datesPerTour) list.push({ ...d, seatsLeft });
+    byTour.set(d.tourId, list);
+  }
+
+  return Array.from(byTour.values())
+    .slice(0, limit)
+    .map((list) => ({ tour: list[0].tour, departures: list }));
+}
+
 export async function listToursForListing(filters: {
   destination?: string;
   category?: string;

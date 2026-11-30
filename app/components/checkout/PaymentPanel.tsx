@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatRupees } from "@/lib/pricing/format";
+import { bookingAmount } from "@/lib/pricing/constants";
 import SeatHoldBar from "./SeatHoldBar";
 
 export default function PaymentPanel({
@@ -40,7 +41,8 @@ export default function PaymentPanel({
   }
 
   const remainingDue = amountDue - amountPaid;
-  const amountToPay = payFull ? remainingDue : Math.round(amountDue * 0.25) - amountPaid > 0 ? Math.round(amountDue * 0.25) - amountPaid : remainingDue;
+  const bookingDue = bookingAmount(amountDue) - amountPaid;
+  const amountToPay = payFull ? remainingDue : bookingDue > 0 ? bookingDue : remainingDue;
 
   async function pay() {
     setPaying(true);

@@ -1,4 +1,5 @@
 import { PrismaClient } from "@prisma/client";
+import { applySeatRecount, planSeatRecount } from "./seat-count";
 import { DEPARTURE_CITIES, DepartureCityCode } from "../lib/pricing/constants";
 import { tourPhoto, tourGallery } from "../lib/images";
 import { TOUR_PHOTOS, tourPhotoUrl } from "../lib/tour-photos";
@@ -799,7 +800,8 @@ async function main() {
       endDate.setDate(endDate.getDate() + t.durationDays - 1);
 
       const totalSeats = 25;
-      const seatsBooked = Math.floor(Math.random() * 20);
+      // Starts empty: seats are counted from real bookings (see the recount at the end).
+      const seatsBooked = 0;
       const seasonMultiplier = 1 + (d % 3) * 0.05;
       const basePricePaise = Math.round(t.basePricePerPerson * seasonMultiplier * 100);
 
@@ -1203,6 +1205,8 @@ async function addSystemFeedEntrySeed(groupId: string, text: string) {
 }
 
 main()
+  // Demo bookings above don't touch seat counts; derive them from bookings.
+  .then(async () => applySeatRecount(prisma, await planSeatRecount(prisma)))
   .catch((e) => {
     console.error(e);
     process.exit(1);

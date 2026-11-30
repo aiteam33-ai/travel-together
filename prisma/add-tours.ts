@@ -105,7 +105,7 @@ async function main() {
             startDate,
             endDate,
             totalSeats: 25,
-            seatsBooked: Math.floor(Math.random() * 20),
+            seatsBooked: 0, // new departures start empty
             basePricePerPerson: basePricePaise,
           },
         });

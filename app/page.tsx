@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Star, ArrowRight, Plane } from "lucide-react";
 import SectionHeading from "./components/landing/SectionHeading";
 import { prisma } from "@/lib/db/client";
-import { getTourCounts, getFastFillingDeparturesByTour, getFeaturedInternationalTours } from "@/lib/data/tours";
+import { getTourCounts, getLeavingSoonByTour, getFeaturedInternationalTours } from "@/lib/data/tours";
 import TourCard from "./components/TourCard";
 import TourImage from "./components/TourImage";
 import ScrollRow from "./components/landing/ScrollRow";
@@ -83,9 +83,9 @@ function Em({ children }: { children: React.ReactNode }) {
 }
 
 export default async function HomePage() {
-  const [{ tourCount, departureCount, travellersServed }, fastFilling, worldTours, reviews, photoTours] = await Promise.all([
+  const [{ tourCount, departureCount }, leavingSoon, worldTours, reviews, photoTours] = await Promise.all([
     getTourCounts(),
-    getFastFillingDeparturesByTour(6, false),
+    getLeavingSoonByTour(6, false),
     getFeaturedInternationalTours(6),
     // Sample/seeded reviews are never shown publicly — only real, submitted
     // reviews. See the "What travellers say" section below for the empty state.
@@ -114,16 +114,16 @@ export default async function HomePage() {
         <WelcomeHero />
       </LandingIntro>
 
-      {fastFilling.length > 0 && (
+      {leavingSoon.length > 0 && (
         <RevealOnScroll as="section">
           <SectionHeading
             eyebrow="Going soon"
-            title={<>Last few seats <Em>left</Em> on these</>}
-            subtitle="Popular dates fill up first. If one of these is your trip, now's a good time to grab it."
+            title={<>Leaving <Em>soon</Em></>}
+            subtitle="The next departures with seats open. If a date is down to its last few seats, the card says so."
             action={{ href: "/tours", label: "All tours" }}
           />
           <ScrollRow stagger>
-            {fastFilling.map(({ tour, departures }) => (
+            {leavingSoon.map(({ tour, departures }) => (
               <div key={tour.id} className="w-72 shrink-0 snap-start">
                 <TourCard
                   tourId={tour.id}
@@ -406,7 +406,7 @@ export default async function HomePage() {
           {[
             { value: tourCount, suffix: "", label: "tours to choose from" },
             { value: departureCount, suffix: "", label: "upcoming departures" },
-            { value: travellersServed, suffix: "+", label: "seats booked so far" },
+            { value: DEPARTURE_CITIES.filter((c) => c !== "JOIN_AT_DESTINATION").length, suffix: "", label: "cities you can leave from" },
           ].map((stat) => (
             <div key={stat.label} className="flex flex-col items-center gap-1">
               <CountUp value={stat.value} suffix={stat.suffix} className="font-display text-5xl font-semibold text-accent md:text-6xl" />

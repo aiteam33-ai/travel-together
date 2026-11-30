@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { formatRupees, formatDateIST } from "@/lib/pricing/format";
+import { BOOKING_AMOUNT_PERCENT, bookingAmount } from "@/lib/pricing/constants";
 import CompareCheckbox from "./CompareCheckbox";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import TiltImage from "./motion/TiltImage";
@@ -44,7 +45,7 @@ export default function TourCard({
   departureOptions,
 }: TourCardProps) {
   const { t } = useLocale();
-  const emiFrom = cheapestPricePerPerson ? Math.round(cheapestPricePerPerson / 100 / 6) : null;
+  const bookFrom = cheapestPricePerPerson ? bookingAmount(cheapestPricePerPerson) : null;
   const [selectedDeparture, setSelectedDeparture] = useState(0);
   const activeSeatsLeft = departureOptions ? departureOptions[selectedDeparture]?.seatsLeft : seatsLeft;
 
@@ -106,7 +107,11 @@ export default function TourCard({
           {cheapestPricePerPerson ? (
             <>
               <p className="font-display text-2xl font-semibold">{formatRupees(cheapestPricePerPerson)} <span className="font-sans text-xs font-normal text-foreground-muted">{t("price.perPerson")}</span></p>
-              {emiFrom && <p className="text-xs text-foreground-muted">{t("price.emiFrom")} ₹{emiFrom.toLocaleString("en-IN")}/mo</p>}
+              {bookFrom && (
+                <p className="text-xs text-foreground-muted">
+                  {t("price.bookFrom")} {formatRupees(bookFrom)} per person ({BOOKING_AMOUNT_PERCENT}%)
+                </p>
+              )}
             </>
           ) : (
             <p className="text-sm text-foreground-muted">{t("card.noDepartures")}</p>

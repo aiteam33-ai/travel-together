@@ -25,7 +25,7 @@ export const DICTIONARY: Record<string, Record<Locale, string>> = {
   "wishlist.add": { en: "Add to wishlist", hi: "विशलिस्ट में जोड़ें" },
   "compare.add": { en: "Compare", hi: "तुलना करें" },
   "price.perPerson": { en: "per person on twin sharing", hi: "प्रति व्यक्ति, दो व्यक्ति साझा" },
-  "price.emiFrom": { en: "EMI from", hi: "EMI शुरू" },
+  "price.bookFrom": { en: "Book from", hi: "बुकिंग राशि" },
   "seats.left": { en: "seats left", hi: "सीटें बचीं" },
   "card.viewDetails": { en: "View details", hi: "विवरण देखें" },
   "card.noDepartures": { en: "No upcoming departures", hi: "कोई आगामी प्रस्थान नहीं" },

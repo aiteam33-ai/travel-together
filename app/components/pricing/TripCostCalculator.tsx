@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import PriceBreakdown from "./PriceBreakdown";
 import GroupSavingBar from "./GroupSavingBar";
-import { DEPARTURE_CITIES, DEPARTURE_CITY_LABELS, TRAVEL_MODES, SPEND_PRESETS } from "@/lib/pricing/constants";
+import { DEPARTURE_CITIES, DEPARTURE_CITY_LABELS, TRAVEL_MODES, SPEND_PRESETS, BOOKING_AMOUNT_PERCENT } from "@/lib/pricing/constants";
 import { formatDateIST } from "@/lib/pricing/format";
 import type { PricingEngineOutput } from "@/lib/pricing/types";
 
@@ -254,7 +254,7 @@ export default function TripCostCalculator({
         <label className="block text-sm font-medium">
           Pay now
           <select value={amountDuePercentNow} onChange={(e) => setAmountDuePercentNow(Number(e.target.value))} className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2">
-            <option value={25}>Booking amount (25%)</option>
+            <option value={BOOKING_AMOUNT_PERCENT}>Booking amount ({BOOKING_AMOUNT_PERCENT}%)</option>
             <option value={100}>Full amount (100%)</option>
           </select>
         </label>

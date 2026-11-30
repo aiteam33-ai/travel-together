@@ -1,3 +1,12 @@
+// Share of the trip total paid at booking; the rest is due before departure.
+// Used by checkout, the calculator and the "Book from" line on tour cards.
+export const BOOKING_AMOUNT_PERCENT = 25;
+
+/** Booking amount (paise) for a total (paise), rounded to the nearest paisa. */
+export function bookingAmount(totalPaise: number): number {
+  return Math.round((totalPaise * BOOKING_AMOUNT_PERCENT) / 100);
+}
+
 export const TOUR_CATEGORIES = ["DOMESTIC", "INTERNATIONAL", "PILGRIMAGE", "TREK"] as const;
 export type TourCategory = (typeof TOUR_CATEGORIES)[number];
 
