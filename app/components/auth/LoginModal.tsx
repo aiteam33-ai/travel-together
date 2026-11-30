@@ -265,7 +265,7 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
                 type={mode === "phone" ? "tel" : "email"}
                 value={identifier}
                 onChange={(e) => setIdentifier(e.target.value)}
-                placeholder={mode === "phone" ? "98765 43210" : "you@example.com"}
+                placeholder={mode === "phone" ? "10-digit mobile number" : "you@email.com"}
                 className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2"
               />
             </label>

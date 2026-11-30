@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BRAND } from "@/lib/brand";
 
 export default function PrivacyPage() {
@@ -12,7 +13,10 @@ export default function PrivacyPage() {
         <li>We never collect Aadhaar numbers.</li>
         <li>PAN is collected only for overseas bookings, for tax reporting purposes.</li>
         <li>Passport details are collected only for international tours and stored for visa processing.</li>
-        <li>You can request a copy or deletion of your data by writing to {BRAND.supportEmail}.</li>
+        <li>
+          You can request a copy or deletion of your data
+          {BRAND.supportEmail ? <> by writing to {BRAND.supportEmail}</> : <> through our <Link href="/contact" className="underline">contact page</Link></>}.
+        </li>
         <li>We do not sell your personal data to third parties.</li>
       </ul>
     </article>

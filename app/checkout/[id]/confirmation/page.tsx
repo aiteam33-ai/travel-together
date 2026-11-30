@@ -27,7 +27,7 @@ export default async function ConfirmationPage({ params }: { params: Promise<{ i
         <p>Departure: {formatDateIST(booking.departure.startDate)}</p>
         <p>Status: {booking.status}</p>
         <p>Amount paid: {formatRupees(booking.amountPaid)} of {formatRupees(booking.amountDue)}</p>
-        <p>GSTIN: {BRAND.gstin}</p>
+        {BRAND.gstin && <p>GSTIN: {BRAND.gstin}</p>}
       </div>
       <div className="mt-6 flex flex-wrap justify-center gap-3">
         <Link href={`/account/bookings/${booking.id}`} className="min-h-11 rounded-md border border-border px-4 py-2 text-sm font-semibold">

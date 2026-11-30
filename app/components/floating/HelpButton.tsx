@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { MessageCircle, Phone, PhoneCall, X } from "lucide-react";
-import { BRAND } from "@/lib/brand";
+import { BRAND, telHref, whatsappHref } from "@/lib/brand";
 import { usePrefersReducedMotion } from "@/lib/motion/reduced-motion";
 import { useToast } from "../ToastContext";
 import { useFloatingStack, COMPARE_TRAY_HEIGHT, FLOATING_GAP } from "./FloatingStackContext";
@@ -97,18 +97,22 @@ export default function HelpButton() {
               )
             ) : (
               <div className="flex flex-col gap-1">
-                <a
-                  href={`https://wa.me/${BRAND.whatsappNumber}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={onWhatsAppClick}
-                  className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-medium hover:bg-accent-soft"
-                >
-                  <MessageCircle size={18} className="text-success" /> WhatsApp us
-                </a>
-                <a href={`tel:${BRAND.supportPhone.replace(/\s/g, "")}`} className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-medium hover:bg-accent-soft">
-                  <Phone size={18} className="text-accent" /> Call {BRAND.supportPhone}
-                </a>
+                {whatsappHref() && (
+                  <a
+                    href={whatsappHref()!}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={onWhatsAppClick}
+                    className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-medium hover:bg-accent-soft"
+                  >
+                    <MessageCircle size={18} className="text-success" /> WhatsApp us
+                  </a>
+                )}
+                {BRAND.supportPhone && (
+                  <a href={telHref(BRAND.supportPhone)} className="flex min-h-11 items-center gap-2 rounded-md px-2 text-sm font-medium hover:bg-accent-soft">
+                    <Phone size={18} className="text-accent" /> Call {BRAND.supportPhone}
+                  </a>
+                )}
                 <button
                   type="button"
                   onClick={() => setShowCallbackForm(true)}

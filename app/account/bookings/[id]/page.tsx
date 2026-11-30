@@ -55,7 +55,7 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
             <PrintButton />
           </div>
         </div>
-        <p className="mt-2 text-sm">{BRAND.name} · GSTIN {BRAND.gstin}</p>
+        <p className="mt-2 text-sm">{BRAND.name}{BRAND.gstin && <> · GSTIN {BRAND.gstin}</>}</p>
         <div className="mt-3">
           <PriceBreakdown output={output} />
         </div>

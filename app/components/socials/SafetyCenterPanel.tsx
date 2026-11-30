@@ -188,7 +188,9 @@ export default function SafetyCenterPanel({
         <div className="mt-4 rounded-md border border-border bg-background p-3 text-sm">
           <p className="font-medium">Trip leader</p>
           <p>{tripLeader.name}{tripLeader.phone && ` · ${tripLeader.phone}`}</p>
-          <p className="mt-1 text-xs text-foreground-muted">24×7 support: {BRAND.supportPhone}</p>
+          <p className="mt-1 text-xs text-foreground-muted">
+            {BRAND.supportPhone ? `Parikrama support: ${BRAND.supportPhone}` : "In an emergency, call 112 (India's emergency number)."}
+          </p>
         </div>
       )}
 

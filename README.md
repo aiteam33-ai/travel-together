@@ -1,36 +1,56 @@
 # Parikrama Holidays
 
-A desktop-first tour, trek and pilgrimage booking site for the Indian market, built with Next.js (App
-Router), TypeScript, Tailwind CSS, Prisma + SQLite, and Zod.
+A tour, trek and pilgrimage booking site for the Indian market, built with Next.js (App Router),
+TypeScript, Tailwind CSS, Prisma + Supabase Postgres, and Zod.
 
-The brand name lives in one file: [`lib/brand.ts`](lib/brand.ts).
+- **Business details** (phone, WhatsApp, email, GSTIN, address, branches, social links, hours) live in
+  one file: [`config/business.ts`](config/business.ts). Empty values are hidden on the site — fill in
+  each `TODO(owner)`.
+- **Environment variables** are listed, with where to get each one, in [`.env.example`](.env.example).
 
 ## Setup
 
 ```powershell
 npm install
-npm run db:push
-npm run db:seed
+copy .env.example .env   # then fill in DATABASE_URL and DIRECT_URL
+npm run db:migrate:deploy
+npm run db:seed          # ONLY on a fresh, empty database — it wipes every table first
 npm run dev
 ```
+
+## Database changes (migrations)
+
+The schema is managed with Prisma Migrate; `prisma/migrations/0_init` is the baseline of the live
+database. Never use `db:push` against production.
+
+1. Edit `prisma/schema.prisma`.
+2. `npm run db:migrate:new -- --name what_changed` — writes a new SQL file under `prisma/migrations/`
+   without applying it. Read the SQL.
+3. `npm run db:migrate:deploy` — applies pending migrations. `npm run db:migrate:status` shows where
+   the database stands.
+
+To add tours to a live database without wiping it, use `npx tsx prisma/add-tours.ts --apply`.
 
 Open http://localhost:3000. No external accounts are required — OTP, payments, email/SMS/WhatsApp and
 images are all mocked locally (see "Mocked services" below).
 
 ## Test logins
 
-Login uses mobile number + OTP (or email + OTP). There is no real SMS/email provider: the OTP code is
-printed to the **server console** (the terminal running `npm run dev`) and also written to the outbox
-table viewable at `/admin/outbox`.
+Login uses mobile number + OTP (or email + OTP), or "Continue as guest" (name only).
 
-1. Click **Login**, enter any 10-digit number (e.g. `9876543210`).
-2. Check the terminal for a line like `[OTP] code for +919876543210: 123456`.
+- **Locally**, with no SMS/email keys set, the OTP code is printed to the **server console**
+  (the terminal running `npm run dev`).
+- **In production**, codes are sent by 2Factor (SMS) and Brevo (email) once their keys are set —
+  see `.env.example`. Until then the login box offers guest sign-in only.
+
+1. Click **Login**, enter any 10-digit test number (e.g. `9000000001`).
+2. Check the terminal for a line like `[OTP] code for +919000000001: 123456`.
 3. Enter that code. First-time numbers are asked for a name; returning numbers log straight in.
 
 **To access `/admin`:** log in once with a test number, then run:
 
 ```powershell
-npm run make-admin -- +919876543210
+npm run make-admin -- +919000000001
 ```
 
 (replace with whatever number you logged in with, in `+91XXXXXXXXXX` format). Reload the page — the

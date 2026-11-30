@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { BRAND } from "@/lib/brand";
+import { BRAND, telHref } from "@/lib/brand";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import { DEPARTURE_CITIES, DEPARTURE_CITY_LABELS, DepartureCityCode } from "@/lib/pricing/constants";
 import LoginModal from "../auth/LoginModal";
@@ -141,9 +141,11 @@ export default function Header() {
             {locale === "en" ? "हिंदी" : "English"}
           </button>
 
-          <a href={`tel:${BRAND.supportPhone.replace(/\s/g, "")}`} className="hidden text-sm font-medium lg:inline">
-            {BRAND.supportPhone}
-          </a>
+          {BRAND.supportPhone && (
+            <a href={telHref(BRAND.supportPhone)} className="hidden text-sm font-medium lg:inline">
+              {BRAND.supportPhone}
+            </a>
+          )}
 
           <ThemeToggle />
 

@@ -43,7 +43,7 @@ export async function sendEmail(to: string, subject: string, text: string): Prom
 // 2Factor sends the code on its own DLT-approved OTP template, so this works
 // without registering a sender ID/template with TRAI first.
 export async function sendOtpSms(phone: string, code: string): Promise<void> {
-  const digits = phone.replace(/\D/g, ""); // "+919876543210" → "919876543210"
+  const digits = phone.replace(/\D/g, ""); // "+91XXXXXXXXXX" → "91XXXXXXXXXX"
   const template = process.env.TWOFACTOR_OTP_TEMPLATE;
   const url =
     `https://2factor.in/API/V1/${encodeURIComponent(process.env.TWOFACTOR_API_KEY!)}/SMS/${digits}/${code}` +

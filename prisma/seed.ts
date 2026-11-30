@@ -912,18 +912,8 @@ async function main() {
     ],
   });
 
-  await prisma.branch.createMany({
-    data: [
-      { city: "Mumbai", address: "3rd Floor, Lotus Chambers, Andheri East, Mumbai 400069", phone: "+91 22 4567 8901" },
-      { city: "Delhi", address: "2nd Floor, Connaught Tower, Connaught Place, New Delhi 110001", phone: "+91 11 4567 8902" },
-      { city: "Pune", address: "Office No. 12, FC Road, Pune 411004", phone: "+91 20 4567 8903" },
-      { city: "Bengaluru", address: "4th Floor, MG Road Plaza, Bengaluru 560001", phone: "+91 80 4567 8904" },
-      { city: "Ahmedabad", address: "SG Highway, Ahmedabad 380015", phone: "+91 79 4567 8905" },
-      { city: "Chennai", address: "Anna Salai, Chennai 600002", phone: "+91 44 4567 8906" },
-      { city: "Kolkata", address: "Park Street, Kolkata 700016", phone: "+91 33 4567 8907" },
-      { city: "Hyderabad", address: "Banjara Hills, Hyderabad 500034", phone: "+91 40 4567 8908" },
-    ],
-  });
+  // Branch offices are business details, not seed data: they live in
+  // config/business.ts (empty until the owner adds the real ones).
 
   // Demo account with bookings at every tracker stage, so the account
   // section's booking tracker has something real to show without having to

@@ -33,7 +33,8 @@ export async function generateInvoicePdf(opts: {
   }
 
   text(BRAND.name, { size: 18, font: bold, color: rgb(0.76, 0.27, 0.05) });
-  text(`GSTIN: ${BRAND.gstin}`, { size: 10 });
+  if (BRAND.gstin) text(`GSTIN: ${BRAND.gstin}`, { size: 10 });
+  if (BRAND.registeredAddress) text(BRAND.registeredAddress, { size: 9 });
   y -= 6;
   text("TAX INVOICE", { size: 14, font: bold });
   y -= 6;

@@ -83,7 +83,7 @@ export default function InviteWidget({ groupId }: { groupId: string }) {
         </label>
         <label className="block text-sm">
           Mobile number
-          <input required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="98765 43210" className="mt-1 min-h-11 w-full rounded-md border border-border bg-background px-2" />
+          <input required value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="10-digit mobile number" className="mt-1 min-h-11 w-full rounded-md border border-border bg-background px-2" />
         </label>
         {error && <p role="alert" className="text-sm text-danger">{error}</p>}
         <button type="submit" disabled={sending} className="min-h-11 w-full rounded-md bg-accent text-sm font-semibold text-white press-feedback disabled:opacity-60">
