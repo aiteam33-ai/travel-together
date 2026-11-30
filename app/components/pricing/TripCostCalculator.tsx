@@ -327,7 +327,7 @@ export default function TripCostCalculator({
         {saveMsg && <p className="text-sm text-foreground-muted" role="status">{saveMsg}</p>}
       </div>
 
-      <div className="rounded-2xl border border-border bg-surface p-5 lg:sticky lg:top-24 lg:self-start">
+      <div className="calc-panel rounded-3xl p-5 md:p-6 lg:sticky lg:top-24 lg:self-start">
         <h2 className="sr-only">Your trip cost</h2>
         {loading && !output && (
           <div className="space-y-2" aria-busy="true" aria-label="Calculating">

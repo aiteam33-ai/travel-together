@@ -12,6 +12,7 @@ import ScrollRow from "./components/landing/ScrollRow";
 import LandingIntro from "./components/landing/LandingIntro";
 import WelcomeHero from "./components/landing/WelcomeHero";
 import MySocialsTeaser from "./components/landing/MySocialsTeaser";
+import BandDecor from "./components/landing/BandDecor";
 import RevealOnScroll from "./components/motion/RevealOnScroll";
 import StaggerReveal from "./components/motion/StaggerReveal";
 import { HOME_FAQ } from "./components/landing/homeFaq";
@@ -210,7 +211,8 @@ export default async function HomePage() {
       </section>
 
       {/* 4. Browse by traveller type */}
-      <section>
+      <section className="band-dark">
+        <BandDecor />
         <SectionHeading
           eyebrow="Browse by traveller"
           title={<>Who&apos;s coming <Em>along?</Em></>}
@@ -278,9 +280,8 @@ export default async function HomePage() {
       </section>
 
       {/* 6. Calculator teaser */}
-      <RevealOnScroll as="section" className="relative overflow-hidden rounded-3xl bg-accent-deep p-8 text-white md:p-14">
-        <div className="absolute -right-10 -top-10 h-56 w-56 rounded-full bg-white/10 blur-3xl" aria-hidden="true" />
-        <div className="absolute -bottom-20 left-1/3 h-48 w-48 rounded-full bg-marigold/25 blur-3xl" aria-hidden="true" />
+      <RevealOnScroll as="section" className="band-dark text-white">
+        <BandDecor />
         <div className="relative grid items-center gap-10 md:grid-cols-[1.3fr_1fr]">
           <div>
             <p className="font-heading text-xs font-bold uppercase tracking-[0.2em] text-white/80">Trip cost calculator</p>
@@ -443,10 +444,9 @@ export default async function HomePage() {
       {/* 11. Final CTA */}
       <RevealOnScroll
         as="section"
-        className="relative overflow-hidden rounded-3xl border border-border bg-surface px-7 py-12 text-center shadow-[var(--shadow-soft)] md:px-14 md:py-16"
+        className="band-dark text-center"
       >
-        <div className="absolute -left-16 -top-16 h-56 w-56 rounded-full bg-marigold/15 blur-3xl" aria-hidden="true" />
-        <div className="absolute -bottom-16 -right-16 h-56 w-56 rounded-full bg-accent/10 blur-3xl" aria-hidden="true" />
+        <BandDecor />
         <div className="relative mx-auto max-w-2xl">
           <p className="font-display text-2xl leading-snug md:text-3xl">
             &ldquo;Planning a trip with family shouldn&apos;t take a 200-message WhatsApp group and three phone calls just to

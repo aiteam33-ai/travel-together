@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { formatRupees } from "@/lib/pricing/format";
 import { usePrefersReducedMotion } from "@/lib/motion/reduced-motion";
 
-const DURATION_MS = 500;
+const DURATION_MS = 900;
 const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 
 /**
- * Rolls from the previous displayed value to `value` over ~0.5s, always
+ * Counts from the previous displayed value to `value` over ~0.9s, always
  * landing exactly on the real engine figure even after rapid changes (a new
  * value cancels the roll in progress and continues from where it was).
  * Screen readers only ever hear the final figure — the rolling digits are

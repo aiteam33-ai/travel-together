@@ -73,17 +73,27 @@ export default function TourCard({
   const href = `/tours/${slug}${query.toString() ? `?${query.toString()}` : ""}`;
 
   return (
-    <article className="group card-hover relative flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[var(--shadow-soft)] hover:border-accent/40 has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent-strong has-[a:focus-visible]:ring-offset-2">
+    <article className="tour-card group card-hover relative flex h-full flex-col overflow-hidden rounded-3xl border border-border bg-surface shadow-[var(--shadow-soft)] has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-accent-strong has-[a:focus-visible]:ring-offset-2">
       <div className="relative overflow-hidden">
         <TiltImage className="relative overflow-hidden">
           <TourImage
             src={heroImage}
             alt={`${title}, ${durationDays}-day tour`}
+            aspect="fill"
+            containerClassName="aspect-[4/5] md:aspect-[4/3]"
             priority={imagePriority}
             deferUntilNear={deferImage && !imagePriority}
             {...(imageSizes ? { sizes: imageSizes } : {})}
           />
         </TiltImage>
+        {/* Gradient so the glass price pill reads on any photo. */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/75 via-ink/10 to-transparent" aria-hidden="true" />
+        {cheapestPricePerPerson && (
+          <p className="glass-price absolute bottom-3 left-3 z-10 rounded-full px-3.5 py-1.5 text-white">
+            <span className="font-display text-xl font-extrabold">{formatRupees(cheapestPricePerPerson)}</span>{" "}
+            <span className="text-xs font-medium text-white/85">{t("price.perPerson")}</span>
+          </p>
+        )}
         {activeSeatsLeft !== undefined && activeSeatsLeft <= 8 && (
           <div className="soft-pulse absolute left-3 top-3 z-10">
             <StickerBadge tone="danger">Only {activeSeatsLeft} left</StickerBadge>
@@ -137,7 +147,6 @@ export default function TourCard({
         <div className="mt-auto border-t border-border pt-3">
           {cheapestPricePerPerson ? (
             <>
-              <p className="font-display text-2xl font-extrabold">{formatRupees(cheapestPricePerPerson)} <span className="font-sans text-xs font-normal text-foreground-muted">{t("price.perPerson")}</span></p>
               {bookFrom && (
                 <p className="text-xs text-foreground-muted">
                   {t("price.bookFrom")} {formatRupees(bookFrom)} per person ({BOOKING_AMOUNT_PERCENT}%)

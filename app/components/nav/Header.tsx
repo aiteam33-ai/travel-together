@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Suspense } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { BRAND, telHref } from "@/lib/brand";
 import { useLocale } from "@/lib/i18n/LocaleContext";
@@ -44,6 +44,10 @@ export default function Header() {
     return () => window.removeEventListener(OPEN_LOGIN_EVENT, onOpen);
   }, []);
   const [condensed, setCondensed] = useState(false);
+  // On the homepage the header starts transparent over the dark hero, then
+  // becomes a floating glass pill once you scroll (on every page).
+  const isHome = usePathname() === "/";
+  const overHero = isHome && !condensed;
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
@@ -87,14 +91,14 @@ export default function Header() {
     <>
     <header
       ref={headerRef}
-      className={`sticky top-0 z-40 border-b border-border/70 bg-surface/80 backdrop-blur-lg print:hidden transition-transform duration-300 ${
-        hidden ? "-translate-y-full" : "translate-y-0"
+      className={`sticky top-0 z-40 print:hidden transition-transform duration-300 ${hidden ? "-translate-y-full" : "translate-y-0"} ${
+        condensed ? "px-2 pt-2 md:px-4" : overHero ? "nav-on-dark" : "border-b border-border/70 bg-surface/80 backdrop-blur-lg"
       }`}
     >
       <a href="#main-content" className="skip-link">Skip to content</a>
       <div
-        className={`mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-6 transition-[padding] duration-200 ${
-          condensed ? "py-2" : "py-3"
+        className={`mx-auto flex items-center justify-between gap-4 ${
+          condensed ? "glass-pill max-w-[1240px] px-4 py-2 md:px-5" : "max-w-[1440px] px-6 py-3"
         }`}
       >
         <Link href="/" className="font-heading text-xl font-bold text-accent" lang="en">
@@ -175,7 +179,10 @@ export default function Header() {
           )}
         </div>
       </div>
-      <Breadcrumbs />
+      {/* Kept in place (invisible) while condensed so the header's height, and the page below it, never jump. */}
+      <div className={condensed ? "pointer-events-none opacity-0" : undefined} aria-hidden={condensed || undefined}>
+        <Breadcrumbs />
+      </div>
     </header>
     {/* Outside <header> on purpose: the header's transform (it slides away
         on scroll) and backdrop blur would otherwise pin this fixed-position

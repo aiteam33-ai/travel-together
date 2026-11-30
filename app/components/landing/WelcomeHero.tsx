@@ -88,8 +88,8 @@ export default function WelcomeHero() {
   }, [reduced, pageLoaded]);
 
   return (
-    <section className="relative -mx-6 -mt-8 overflow-hidden rounded-b-[2rem] bg-ink md:rounded-b-[3rem]">
-      <div className="relative min-h-[560px] w-full md:h-[640px]">
+    <section className="hero-under-nav relative -mx-6 overflow-hidden rounded-b-[2rem] bg-ink md:rounded-b-[3rem]">
+      <div className="relative w-full">
         {/* Crossfading slides: an optimised photo for each (the first is the
             page's priority image), plus one video for the active slide only,
             mounted after the page has loaded. */}
@@ -135,7 +135,7 @@ export default function WelcomeHero() {
         <div className="absolute inset-0 bg-gradient-to-r from-ink/70 via-ink/20 to-transparent" aria-hidden="true" />
 
         {/* Foreground content */}
-        <div className="relative flex min-h-full flex-col justify-end gap-6 p-6 pb-10 text-white md:h-full md:justify-center md:p-14">
+        <div className="hero-content relative flex min-h-[640px] flex-col justify-end gap-6 p-6 pb-10 text-white md:min-h-[760px] md:justify-center md:p-14 md:pb-16">
           <div data-intro="headline" className="relative isolate">
             {/* Aurora glow behind the heading (blurred sunset light, drifting slowly). */}
             <div className="aurora -z-10" aria-hidden="true">

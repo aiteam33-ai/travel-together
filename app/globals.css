@@ -522,3 +522,180 @@ button.rounded-md, a.rounded-md, button.rounded-lg, a.rounded-lg, button.rounded
     animation: none;
   }
 }
+
+
+/* ---- Glass navbar ----------------------------------------------------- */
+:root { --header-h: 68px; }
+
+/* Transparent over the homepage hero: light text, dropdowns keep theirs. */
+.nav-on-dark { color: #fff; }
+.nav-on-dark .text-foreground,
+.nav-on-dark .text-accent { color: #fff; }
+.nav-on-dark .hover\:text-accent:hover { color: var(--marigold); }
+.nav-on-dark .bg-surface-raised,
+.nav-on-dark .bg-surface-raised * { color: var(--foreground); }
+
+/* Floating glass pill once the page scrolls. */
+.glass-pill {
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.6);
+  backdrop-filter: blur(16px) saturate(1.6);
+  border: 1px solid color-mix(in srgb, var(--border) 85%, transparent);
+  box-shadow: 0 12px 32px -14px rgba(11, 11, 20, 0.35);
+  animation: pill-in 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes pill-in {
+  from { opacity: 0.6; transform: translateY(-6px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+/* The hero slides up under the (transparent) header. */
+.hero-under-nav { margin-top: calc(-2rem - var(--header-h)); }
+.hero-under-nav .hero-content { padding-top: calc(var(--header-h) + 1.5rem); }
+
+@media (prefers-reduced-motion: reduce) {
+  .glass-pill { animation: none; }
+}
+
+
+/* ---- Tour cards -------------------------------------------------------- */
+.glass-price {
+  background: rgba(11, 11, 20, 0.45);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+/* Sunset glow border, faded in on hover (opacity only). */
+.tour-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border-radius: inherit;
+  padding: 2px;
+  background: var(--sunset);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity var(--duration-small) var(--ease-standard);
+  pointer-events: none;
+}
+.tour-card img { transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1); }
+@media (hover: hover) {
+  .tour-card:hover { transform: translateY(-6px); box-shadow: 0 28px 50px -20px rgba(255, 61, 110, 0.35), var(--shadow-raised); }
+  .tour-card:hover::before { opacity: 1; }
+  .tour-card:hover img { transform: scale(1.07); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-card:hover, .tour-card:hover img { transform: none; }
+}
+
+
+/* ---- Calculator: dark glass panel with a glowing sunset edge ----------
+   Re-points the colour tokens inside the panel, so everything in it
+   (breakdown, bars, links) switches to the dark palette. */
+.band-dark {
+  --surface: #17152a;
+  --surface-raised: #1f1c33;
+  --background: #0f0e18;
+  --foreground: #f5f2fa;
+  --foreground-muted: #b9b4ca;
+  --border: rgba(255, 255, 255, 0.12);
+  --accent: #ff5c85;
+  --accent-strong: #ff8a33;
+  --accent-soft: rgba(255, 61, 110, 0.16);
+  --marigold-ink: #ff8a33;
+  --ink-soft: #07070d;
+}
+.calc-panel {
+  --surface: #14131f;
+  --surface-raised: #1c1a29;
+  --background: #0f0e18;
+  --foreground: #f5f2fa;
+  --foreground-muted: #b9b4ca;
+  --border: rgba(255, 255, 255, 0.12);
+  --accent: #ff5c85;
+  --accent-strong: #ff8a33;
+  --accent-soft: rgba(255, 61, 110, 0.16);
+  --success: #4ade80;
+  --success-soft: rgba(74, 222, 128, 0.14);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --marigold-ink: #ff8a33;
+  position: relative;
+  isolation: isolate;
+  color: var(--foreground);
+  background:
+    radial-gradient(120% 60% at 100% 0%, rgba(182, 32, 224, 0.22), transparent 60%),
+    radial-gradient(90% 50% at 0% 100%, rgba(255, 122, 24, 0.16), transparent 60%),
+    rgba(11, 11, 20, 0.94);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 30px 60px -24px rgba(255, 61, 110, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+.calc-panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  padding: 1.5px;
+  background: var(--sunset);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0.85;
+}
+.calc-panel .total-figure {
+  background-image: var(--sunset);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+
+/* ---- Dark bands: full-bleed near-black sections with drifting sunset
+   blobs and a fine grain (blobs move by transform only). ---------------- */
+.band-dark {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin-inline: -1.5rem;
+  padding: 4rem 1.5rem;
+  border-radius: 2rem;
+  background: var(--ink);
+  color: var(--foreground);
+}
+@media (min-width: 768px) {
+  .band-dark { padding: 5rem 3.5rem; border-radius: 3rem; }
+}
+.band-dark > :not(.band-decor) { position: relative; z-index: 1; }
+.band-decor { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.band-decor > span {
+  position: absolute;
+  width: 55%;
+  height: 70%;
+  border-radius: 9999px;
+  filter: blur(80px);
+  opacity: 0.35;
+  will-change: transform;
+}
+.band-decor > span:nth-child(1) { left: -10%; top: -20%; background: var(--sunset-3); animation: blob-a 24s ease-in-out infinite alternate; }
+.band-decor > span:nth-child(2) { right: -10%; bottom: -25%; background: var(--sunset-1); animation: blob-b 30s ease-in-out infinite alternate; }
+.band-decor::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.12;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+@keyframes blob-a { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(35%, 20%, 0) scale(1.15); } }
+@keyframes blob-b { from { transform: translate3d(0, 0, 0) scale(1.1); } to { transform: translate3d(-30%, -15%, 0) scale(0.9); } }
+@media (max-width: 767px) {
+  .band-decor > span { filter: blur(50px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .band-decor > span { animation: none; }
+}

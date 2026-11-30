@@ -54,3 +54,6 @@ next-env.d.ts
 /backend/sample_chart_err.txt
 .env
 prisma/dev.db
+
+# Large demo recordings (kept locally, not in git)
+presentation/*.mp4

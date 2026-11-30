@@ -51,7 +51,7 @@ export default function PriceBreakdown({ output }: { output: PricingEngineOutput
       <div className="rounded-xl bg-accent-soft p-4">
         <div className="flex items-baseline justify-between gap-4">
           <span className="font-semibold">Total (taxes included)</span>
-          <span className="font-display text-2xl font-extrabold">
+          <span className="total-figure font-display text-2xl font-extrabold">
             <RollingNumber value={output.grandTotal} />
           </span>
         </div>
