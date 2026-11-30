@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { motion } from "framer-motion";
 import { useAuth } from "./AuthContext";
 import { usePrefersReducedMotion } from "@/lib/motion/reduced-motion";
 
@@ -174,15 +173,12 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <motion.div
+      <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="login-title"
-        initial={reduced ? false : { opacity: 0, scale: 0.96, y: 8 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.2 }}
-        className="w-full max-w-md rounded-xl bg-surface p-6 shadow-xl"
+        className="anim-pop-in w-full max-w-md rounded-xl bg-surface p-6 shadow-xl"
       >
         <div className="mb-4 flex items-center justify-between">
           <h2 id="login-title" className="font-heading text-lg font-bold">
@@ -337,7 +333,7 @@ export default function LoginModal({ onClose, onSuccess }: { onClose: () => void
             </button>
           </div>
         )}
-      </motion.div>
+      </div>
     </div>
   );
 }

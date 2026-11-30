@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { BRAND, telHref } from "@/lib/brand";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import { HINDI_ENABLED } from "@/lib/i18n/dictionary";
-import LoginModal from "../auth/LoginModal";
+import dynamic from "next/dynamic";
 import { OPEN_LOGIN_EVENT, safeNextPath } from "../auth/openLogin";
 import AuthLink from "../auth/AuthLink";
 import { useAuth } from "../auth/AuthContext";
@@ -17,6 +17,9 @@ import { useSocials } from "../SocialsContext";
 import MegaMenu from "./MegaMenu";
 import Breadcrumbs from "./Breadcrumbs";
 import ThemeToggle from "../ThemeToggle";
+
+// Loaded only when someone opens it — most visits never do.
+const LoginModal = dynamic(() => import("../auth/LoginModal"), { ssr: false });
 
 export default function Header() {
   const { t, locale, setLocale } = useLocale();

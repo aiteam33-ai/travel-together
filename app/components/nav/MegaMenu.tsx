@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
 import { useLocale } from "@/lib/i18n/LocaleContext";
 import { usePrefersReducedMotion } from "@/lib/motion/reduced-motion";
 import { INDIA_REGIONS, INDIA_REGION_LABELS } from "@/lib/pricing/constants";
@@ -93,15 +92,10 @@ export default function MegaMenu() {
             >
               {t(item.key)}
             </Link>
-            <AnimatePresence>
               {openIndex === i && (
-                <motion.div
+                <div
                   role="menu"
-                  initial={reduced ? false : { opacity: 0, y: -4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={reduced ? undefined : { opacity: 0, y: -4 }}
-                  transition={{ duration: 0.15 }}
-                  className="absolute left-0 top-full z-30 mt-1 w-56 rounded-lg border border-border bg-surface-raised p-2 shadow-[var(--shadow-raised)]"
+                  className="anim-drop-in absolute left-0 top-full z-30 mt-1 w-56 rounded-lg border border-border bg-surface-raised p-2 shadow-[var(--shadow-raised)]"
                 >
                   {item.subItems ? (
                     item.subItems.map((sub) => (
@@ -125,9 +119,8 @@ export default function MegaMenu() {
                       Browse all {t(item.key)}
                     </Link>
                   )}
-                </motion.div>
+                </div>
               )}
-            </AnimatePresence>
           </div>
         );
       })}

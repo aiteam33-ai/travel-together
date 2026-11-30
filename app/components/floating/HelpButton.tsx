@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import { MessageCircle, Phone, PhoneCall, X } from "lucide-react";
 import { BRAND, telHref, whatsappHref } from "@/lib/brand";
 import { usePrefersReducedMotion } from "@/lib/motion/reduced-motion";
@@ -67,14 +66,9 @@ export default function HelpButton() {
       className="fixed bottom-[88px] right-4 z-40 flex flex-col items-end gap-3 transition-transform duration-200 md:bottom-6 md:right-6 print:hidden"
       style={{ transform: `translateY(-${extraOffset}px)` }}
     >
-      <AnimatePresence>
         {open && (
-          <motion.div
-            initial={reduced ? false : { opacity: 0, y: 12, scale: 0.95 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={reduced ? undefined : { opacity: 0, y: 12, scale: 0.95 }}
-            transition={{ duration: 0.2 }}
-            className="w-72 rounded-lg border border-border bg-surface-raised p-3 shadow-[var(--shadow-raised)]"
+          <div
+            className="anim-pop-in w-72 rounded-lg border border-border bg-surface-raised p-3 shadow-[var(--shadow-raised)]"
           >
             {showCallbackForm ? (
               sent ? (
@@ -122,9 +116,8 @@ export default function HelpButton() {
                 </button>
               </div>
             )}
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
 
       <button
         type="button"

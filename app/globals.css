@@ -353,3 +353,26 @@ main, h1, h2, h3, p, button, a, input, select, textarea {
 .range-thumb:focus-visible { outline: none; }
 .range-thumb:focus-visible::-webkit-slider-thumb { outline: 3px solid var(--accent-strong); outline-offset: 2px; }
 .range-thumb:focus-visible::-moz-range-thumb { outline: 3px solid var(--accent-strong); outline-offset: 2px; }
+
+/* ---- Entrance animations (CSS, no animation library) ---------------
+   Replace framer-motion's enter transitions so its ~50 KB isn't loaded on
+   every page. The reduced-motion rule above already shortens these to
+   nothing for people who ask for less motion. */
+@keyframes anim-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes anim-fade-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes anim-drop-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes anim-pop-in { from { opacity: 0; transform: translateY(12px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes anim-slide-up { from { opacity: 0; transform: translateY(100%); } to { opacity: 1; transform: none; } }
+@keyframes anim-slide-in-right { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes anim-reveal-line { from { transform: translateY(100%); } to { transform: none; } }
+.anim-fade-in { animation: anim-fade-in 200ms var(--ease-standard) both; }
+.anim-fade-up { animation: anim-fade-up 250ms var(--ease-standard) both; }
+.anim-drop-in { animation: anim-drop-in 150ms var(--ease-standard) both; }
+.anim-pop-in { animation: anim-pop-in 200ms var(--ease-standard) both; }
+.anim-slide-up { animation: anim-slide-up 300ms var(--ease-standard) both; }
+/* Bottom sheet on phones, side panel from the right on wider screens. */
+.anim-panel-in { animation: anim-slide-up 300ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@media (min-width: 640px) {
+  .anim-panel-in { animation-name: anim-slide-in-right; }
+}
+.anim-reveal-line { animation: anim-reveal-line 600ms cubic-bezier(0.16, 1, 0.3, 1) both; }

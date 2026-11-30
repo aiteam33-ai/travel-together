@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { usePrefersReducedMotion } from "@/lib/motion/reduced-motion";
 
@@ -61,27 +60,20 @@ export default function SlideOverPanel({
   }, [open, onClose]);
 
   return (
-    <AnimatePresence>
+      <>
       {open && (
         <>
-          <motion.div
-            initial={reduced ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={reduced ? undefined : { opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/40"
+          <div
+            className="anim-fade-in fixed inset-0 z-50 bg-black/40"
             onClick={onClose}
           />
-          <motion.div
+          <div
             ref={panelRef}
             role="dialog"
             aria-modal="true"
             aria-label={title}
             tabIndex={-1}
-            initial={reduced ? false : { x: "100%" }}
-            animate={{ x: 0 }}
-            exit={reduced ? undefined : { x: "100%" }}
-            transition={{ duration: 0.3, ease: "easeOut" }}
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[90vh] overflow-y-auto rounded-t-lg bg-surface-raised p-4 sm:inset-y-0 sm:inset-x-auto sm:right-0 sm:max-h-none sm:w-[480px] sm:rounded-none sm:rounded-l-lg"
+            className="anim-panel-in fixed inset-x-0 bottom-0 z-50 max-h-[90vh] overflow-y-auto rounded-t-lg bg-surface-raised p-4 sm:inset-y-0 sm:inset-x-auto sm:right-0 sm:max-h-none sm:w-[480px] sm:rounded-none sm:rounded-l-lg"
           >
             <div className="mb-3 flex items-center justify-between">
               <h2 className="font-heading text-lg font-bold">{title}</h2>
@@ -90,9 +82,9 @@ export default function SlideOverPanel({
               </button>
             </div>
             {children}
-          </motion.div>
+          </div>
         </>
       )}
-    </AnimatePresence>
+      </>
   );
 }

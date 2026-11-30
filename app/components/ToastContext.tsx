@@ -1,8 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { usePrefersReducedMotion } from "@/lib/motion/reduced-motion";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 
 interface ToastState {
   id: number;
@@ -15,37 +13,36 @@ interface ToastContextValue {
 
 const ToastContext = createContext<ToastContextValue>({ showToast: () => {} });
 
+const TOAST_MS = 2400;
+
 export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ToastState | null>(null);
   const counter = useRef(0);
-  const reduced = usePrefersReducedMotion();
 
   const showToast = useCallback((message: string) => {
     counter.current += 1;
     setToast({ id: counter.current, message });
   }, []);
 
+  // Each new toast replaces the last and dismisses itself.
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast((cur) => (cur?.id === toast.id ? null : cur)), TOAST_MS);
+    return () => clearTimeout(t);
+  }, [toast]);
+
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
       <div aria-live="polite" role="status" className="fixed bottom-[88px] left-1/2 z-40 -translate-x-1/2 md:bottom-6">
-        <AnimatePresence mode="wait">
-          {toast && (
-            <motion.div
-              key={toast.id}
-              initial={reduced ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={reduced ? undefined : { opacity: 0, y: 10 }}
-              transition={{ duration: 0.2 }}
-              onAnimationComplete={() => {
-                setTimeout(() => setToast((t) => (t?.id === toast.id ? null : t)), 2200);
-              }}
-              className="rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background shadow-[var(--shadow-raised)]"
-            >
-              {toast.message}
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {toast && (
+          <div
+            key={toast.id}
+            className="anim-fade-up rounded-full bg-foreground px-4 py-2 text-sm font-medium text-background shadow-[var(--shadow-raised)]"
+          >
+            {toast.message}
+          </div>
+        )}
       </div>
     </ToastContext.Provider>
   );

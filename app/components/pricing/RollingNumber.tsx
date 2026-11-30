@@ -1,38 +1,40 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { animate } from "framer-motion";
 import { formatRupees } from "@/lib/pricing/format";
 import { usePrefersReducedMotion } from "@/lib/motion/reduced-motion";
 
+const DURATION_MS = 500;
+const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
+
 /**
  * Rolls from the previous displayed value to `value` over ~0.5s, always
- * landing exactly on the real engine figure even after rapid changes
- * (animate() cancels any in-flight animation when value changes again).
+ * landing exactly on the real engine figure even after rapid changes (a new
+ * value cancels the roll in progress and continues from where it was).
  * Screen readers only ever hear the final figure — the rolling digits are
  * aria-hidden and a visually-hidden span holds the settled value.
  */
 export default function RollingNumber({ value, className }: { value: number; className?: string }) {
   const [display, setDisplay] = useState(value);
-  const prevValue = useRef(value);
+  const shown = useRef(value);
   const reduced = usePrefersReducedMotion();
 
   useEffect(() => {
-    if (reduced) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- skips the roll entirely when motion is reduced
+    if (reduced || shown.current === value) {
+      shown.current = value;
       setDisplay(value);
-      prevValue.current = value;
       return;
     }
-    const controls = animate(prevValue.current, value, {
-      duration: 0.5,
-      ease: "easeOut",
-      onUpdate: (v) => setDisplay(v),
-      onComplete: () => {
-        prevValue.current = value;
-      },
+    const from = shown.current;
+    const start = performance.now();
+    let frame = requestAnimationFrame(function tick(now) {
+      const t = Math.min(1, (now - start) / DURATION_MS);
+      const v = t === 1 ? value : Math.round(from + (value - from) * easeOut(t));
+      shown.current = v;
+      setDisplay(v);
+      if (t < 1) frame = requestAnimationFrame(tick);
     });
-    return () => controls.stop();
+    return () => cancelAnimationFrame(frame);
   }, [value, reduced]);
 
   return (

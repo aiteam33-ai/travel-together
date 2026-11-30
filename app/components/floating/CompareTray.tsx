@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useCompare } from "../CompareContext";
@@ -37,14 +36,10 @@ export default function CompareTray() {
   }, [ids]);
 
   return (
-    <AnimatePresence>
+      <>
       {ids.length > 0 && (
-        <motion.div
-          initial={reduced ? false : { y: 100, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={reduced ? undefined : { y: 100, opacity: 0 }}
-          transition={{ duration: 0.3 }}
-          className="fixed inset-x-0 bottom-14 z-30 border-t border-border bg-surface-raised px-4 py-3 shadow-[var(--shadow-raised)] md:bottom-0 print:hidden"
+        <div
+          className="anim-slide-up fixed inset-x-0 bottom-14 z-30 border-t border-border bg-surface-raised px-4 py-3 shadow-[var(--shadow-raised)] md:bottom-0 print:hidden"
         >
           <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -78,8 +73,8 @@ export default function CompareTray() {
               </button>
             </div>
           </div>
-        </motion.div>
+        </div>
       )}
-    </AnimatePresence>
+      </>
   );
 }

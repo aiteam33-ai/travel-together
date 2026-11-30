@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import TripCostCalculator from "../pricing/TripCostCalculator";
 import EnquireButton from "../EnquireButton";
 import SlideOverPanel from "../SlideOverPanel";
@@ -112,15 +111,10 @@ export default function TourPricePanel({
           <TripCostCalculator tourId={tourId} isInternational={isInternational} departures={departures} />
         )}
       </SlideOverPanel>
-
-      <AnimatePresence>
         {!bookButtonVisible && output && departure && (
-          <motion.div
-            initial={reduced ? false : { y: 80, opacity: 0 }}
-            animate={{ y: -extraOffset, opacity: 1 }}
-            exit={reduced ? undefined : { y: 80, opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="fixed inset-x-0 bottom-14 z-30 border-t border-border bg-surface-raised px-6 py-4 shadow-[var(--shadow-raised)] md:bottom-0"
+          <div
+            style={{ translate: `0 ${-extraOffset}px` }}
+            className="anim-slide-up fixed inset-x-0 bottom-14 z-30 border-t border-border bg-surface-raised px-6 py-4 shadow-[var(--shadow-raised)] md:bottom-0"
           >
             <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3">
               <p className="text-sm font-medium">
@@ -133,9 +127,8 @@ export default function TourPricePanel({
                 Book now
               </a>
             </div>
-          </motion.div>
+          </div>
         )}
-      </AnimatePresence>
     </>
   );
 }
